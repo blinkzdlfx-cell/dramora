@@ -139,7 +139,7 @@ There is no existing application implementation to audit in the fresh repository
 | Database | Supabase PostgreSQL | Relational source of truth for projects, conversations, documents, and jobs |
 | Authentication | Supabase Auth | Choose supported sign-in methods during setup |
 | File storage | Supabase Storage | Private buckets and authorized access by default |
-| Edge/deployment | Cloudflare | Select Pages/Workers architecture after validating Vite and backend integration needs |
+| Edge/deployment | Cloudflare Workers | Deploy the React + Vite application and Worker-side server functionality through the Workers platform; verify the current Vite/Workers integration before implementation |
 | Package manager | npm | Commit lockfile and use reproducible installs |
 | AI orchestration | LangGraph JS/TS | Intended orchestration layer for structured multi-step workflows; verify runtime and checkpoint integration before rollout |
 | Durable execution | Cloudflare Workflows | Background workflow execution, retries, persisted step state, and recovery; Supabase remains the canonical project/task record |
@@ -907,7 +907,7 @@ This section records findings from current vendor documentation. These are docum
 
 **Finding:** Cloudflare documents a supported React + Vite deployment path using the Cloudflare Vite plugin and Workers. The official guide supports both scaffolding a new React SPA with a Worker API and adapting an existing Vite application.
 
-**Recommendation:** Keep React + Vite + TypeScript. Use the Cloudflare Vite plugin and a Worker API entry point. Do not choose Cloudflare Pages as a separate architecture unless a concrete need appears; the current Workers Vite path can serve the SPA and API together.
+**Recommendation:** Keep React + Vite + TypeScript. Use the Cloudflare Vite plugin and Cloudflare Workers as the deployment target. The application and Worker-side API should follow the Workers deployment model; do not introduce a separate hosting product.
 
 Source: [Cloudflare React + Vite guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/react/).
 
@@ -2752,202 +2752,144 @@ The first durable task/context-summary migrations implement these records:
 
 ## Versioning, release management, and project history
 
-**Policy status:** Proposed operational architecture recorded for review on November 30, 2026. This section does not authorize deployment, branch-protection, database, or application-code changes by itself.
+Dramora has two separate versioning domains. Keep them independent:
 
-Dramora has two separate versioning domains. They must not be conflated:
+1. **Developer versioning** tracks Dramora's source code and application releases.
+2. **User-facing project versioning** tracks creative artifacts users create inside Dramora.
 
-1. **Developer versioning** versions Dramora's source code, application releases, infrastructure configuration, and database schema.
-2. **User-facing project versioning** versions creative work inside Dramora, such as screenplays, story documents, character profiles, scene plans, shot lists, prompts, and other project artifacts.
+### 1. Developer versioning — simple, low-cost workflow
 
-A Git tag such as `v1.2.0` is an application release. A screenplay revision such as `Screenplay — Revision 8` is a user's creative-work revision. They have different lifecycles, identifiers, permissions, and retention rules.
+#### 1.1 Permanent and temporary branches
 
-### 1. Developer versioning
+Use only one permanent branch:
 
-#### 1.1 Semantic Versioning
+- `main` — the stable, production-ready application.
 
-Use Semantic Versioning 2.0.0 for public application releases:
+Create short-lived branches from the latest `main` when work needs isolation:
 
-`MAJOR.MINOR.PATCH`
+- `feat/*` — a feature.
+- `fix/*` — a bug fix.
+- `docs/*` — documentation.
+- `chore/*` — maintenance.
 
-- **MAJOR**: incompatible changes to a documented public contract, persisted data format, API, or supported integration.
-- **MINOR**: backwards-compatible product functionality.
-- **PATCH**: backwards-compatible bug fixes and small corrections.
+Do not maintain a permanent `develop` branch or permanent release branches.
 
-Dramora is still in initial development. While the product remains at `0.y.z`, interfaces and behavior may change and should not be treated as stable public contracts. The first generally stable release is `1.0.0`, not an arbitrary commit on `main`.
+#### 1.2 Everyday workflow
 
-Pre-release identifiers are used for builds that are not yet production releases:
-- `0.4.0-alpha.1`: early internal implementation.
-- `0.4.0-beta.1`: feature-complete candidate undergoing wider testing.
-- `0.4.0-rc.1`: release candidate undergoing final validation.
-- `0.4.0`: final release after acceptance.
+1. Start from the latest `main`.
+2. Create a short-lived branch for the change.
+3. Develop and test locally.
+4. Open a pull request into `main`.
+5. Let the existing CI checks run and review the change.
+6. Merge only when the change is ready for production.
+7. Delete the temporary branch after merging.
 
-A pre-release is not a production release. Build metadata may record a CI/build identifier, but must not be used to communicate release precedence. A Git commit SHA remains the exact source identity.
+For an urgent production fix, create a short-lived `fix/*` branch from `main` and use the same pull-request and CI process. Do not add a separate hotfix system.
 
-Every published release must be immutable: never move or reuse a release tag, and never replace the contents of an already published version. Corrections require a new version and tag.
+#### 1.3 Application release numbers
 
-#### 1.2 Branch model
+Use Semantic Versioning:
 
-Use a small, explicit Git workflow rather than creating a permanent branch for every feature or release:
+- `MAJOR.MINOR.PATCH` — for example, `0.1.0`, `0.2.0`, `0.2.1`.
+- During the pre-1.0 stage, keep the major version at `0`.
+- Increment the minor number for a meaningful feature release.
+- Increment the patch number for compatible fixes.
+- Use Git tags and GitHub Releases for deliberate release points, not for every commit or temporary branch.
+- Keep the release tag and the `package.json` version consistent.
 
-- `main`: production-ready code only. It represents the currently released application and is the source for production deployment.
-- `develop`: integration branch for the next unreleased version. It is deployed to the staging environment.
-- Short-lived work branches are created from `develop`:
-  - `feat/<short-description>`
-  - `fix/<short-description>`
-  - `chore/<short-description>`
-  - `docs/<short-description>`
-- `hotfix/<short-description>` is created from `main` only when an urgent production correction is required.
+A merged change does not automatically require a new public release number. Release when a coherent set of changes is ready.
 
-Do not create permanent branches named after every feature (for example, a permanent `feature/ai-video-studio` branch). Feature branches are temporary workspaces and are deleted after merge. A feature may require one or more branches/PRs, but its lifecycle ends when its work is integrated.
+#### 1.4 Development and deployment environments
 
-#### 1.3 Pull request and release flow
+Keep the environment model small:
 
-Normal feature flow:
+- **Local:** develop and test using the local application toolchain, Wrangler, and the local Supabase development stack where needed.
+- **Production:** the live Cloudflare Worker deployment and the existing production Supabase project.
+- **Optional preview Worker:** use only when a change needs deployed browser testing. It must have separate preview configuration and must never use production secrets or write to production data.
 
-1. Start from the latest `develop`.
-2. Create a short-lived feature/fix branch.
-3. Implement a bounded change and commit it.
-4. Open a pull request into `develop`.
-5. Required CI checks run: dependency install, lint when configured, type-check, tests, migration validation, and production build.
-6. Cloudflare Pages creates a branch/PR preview deployment. The preview is separate from the production hostname.
-7. Review the preview and test the change against local or staging services. Do not use production credentials or production data in a preview.
-8. Merge the PR into `develop` only after checks pass.
-9. Deploy `develop` to the separate staging application and staging Supabase project. Perform integrated QA there.
-10. When a release scope is accepted, open a release PR from `develop` into `main`. Review the complete diff, migrations, environment configuration, and release notes.
-11. Merge the release PR into `main`, create the corresponding immutable Git tag (for example, `v0.4.0`), and publish a GitHub Release.
-12. Deploy production from the tagged/released `main` commit. Verify health and critical user flows after deployment.
+Do not create a separate hosted staging Supabase project or a permanent staging deployment as part of the initial workflow. Add an isolated staging environment only if local testing and temporary previews become insufficient and the cost is acceptable.
 
-The preview deployment tests a branch before integration. Staging tests the integrated unreleased product. Production runs only released code. These are three different checkpoints, not three names for the same environment.
+Cloudflare Workers is the deployment target. Use Wrangler and the supported Workers build/deployment workflow. Do not configure a separate hosting platform as part of this architecture.
 
-Hotfix flow:
+#### 1.5 Database change safety
 
-1. Branch from `main` using `hotfix/<description>`.
-2. Fix and validate the production issue.
-3. Open a PR into `main`; run the same required checks.
-4. Release a patch version and deploy it.
-5. Merge or cherry-pick the hotfix back into `develop` so the fix is not lost in the next release.
+- Track every database schema change in a Supabase migration committed to Git.
+- Test migrations against the local Supabase database before applying them to production.
+- Review migrations before production deployment.
+- Avoid destructive changes that could discard user data; use a staged, reversible migration where practical.
+- Keep production credentials and secrets out of Git and out of preview environments.
+- Never use the production database as an experimental test database.
 
-#### 1.4 Environments and isolation
+This workflow uses the existing GitHub, Cloudflare Workers, and Supabase setup. It does not require a new paid version-control service, extra database, or permanent staging infrastructure.
 
-Target environment layout:
+### 2. User-facing project versioning — professional creative history
 
-| Environment | Application source | Backend | Purpose |
-|---|---|---|---|
-| Local development | Current local feature branch | Local Supabase stack or explicitly isolated test project | Individual development and automated tests |
-| PR preview | PR branch commit | Local/test backend or isolated preview backend; never production | Review a specific unreleased change |
-| Staging | `develop` | Dedicated staging Supabase project | Integrated QA of the next unreleased build |
-| Production | Released `main` commit/tag | Production Supabase project | Real users and production data |
+User-facing versions belong to each creative artifact, not to the application release number. Examples include screenplays, story documents, character profiles, scenes, shot plans, prompts, and other editable project materials.
 
-Cloudflare Pages Git integration can generate preview URLs for PRs and non-production branches while keeping the production domain attached to the configured production branch. Configure `main` as the production branch and allow appropriate feature branches and `develop` as previews. Protect preview URLs if they expose non-public functionality or test data.
+#### 2.1 Working draft and autosave
 
-Supabase's cost-conscious baseline is local Supabase development plus two separate hosted Supabase projects: staging and production. Use migrations as the source of truth for schema changes. Supabase hosted branch-per-PR previews are optional and must only be adopted after checking current plan limits and costs; do not make the workflow dependent on a paid branching feature. Never point staging or PR previews at production credentials, user data, storage, or AI secrets.
+- Each artifact has one current working draft.
+- Autosave updates the working draft without creating a permanent history entry for every keystroke.
+- Show a clear save state: saving, saved, or save failed.
+- Use debouncing and safe update handling to avoid unnecessary database writes.
 
-Secrets and environment variables must be separated by environment. Client-exposed variables may contain only publishable/public configuration. Service-role keys, provider secrets, and other privileged credentials must remain server-side. Staging must use test accounts and synthetic or explicitly sanitized data.
+#### 2.2 Checkpoints and named versions
 
-#### 1.5 Branch and release safeguards
+Create an immutable revision checkpoint at meaningful moments:
 
-- Require pull requests for `main` and `develop`; do not work directly on either branch.
-- Require successful CI checks before merging.
-- Keep `main` deployable and production-ready.
-- Do not merge incomplete features into `main`; use feature flags only when a feature must be merged before it is ready for users.
-- Review database migrations for forward-safety, data impact, rollback strategy, and compatibility with the currently deployed application.
-- Prefer expand-and-contract database changes: add compatible schema first, deploy compatible code, migrate/backfill data, and remove obsolete schema only in a later release.
-- A Git revert does not automatically reverse a database migration or restore deleted user data. Database rollback/recovery requires a separately planned migration or backup restore.
-- Keep release notes with user-visible changes, fixes, known limitations, and migration notes.
-- Record the source commit SHA, version tag, deployment environment, and deployment result for every production release.
+- Before a substantial AI rewrite or transformation.
+- After the user accepts a substantial AI-generated change.
+- When the user manually chooses **Save version**.
 
-### 2. User-facing project versioning
+Users can give a version a meaningful name or note, such as “Dialogue revision — approved” or “Scene 4 before restructuring”. The system may also provide a short automatic description.
 
-#### 2.1 Purpose and scope
+AI changes should be presented for review where appropriate. Do not silently overwrite approved creative work.
 
-Users must be able to make substantial changes to creative work without losing a previous approved direction. Version history applies to individual project artifacts first, and may later support coordinated project-wide snapshots.
+#### 2.3 Version history actions
 
-Initial artifact candidates:
-- Screenplays and script documents.
-- Story outlines and treatments.
-- Project Bible and canon documents.
-- Character profiles and character sheets (structured text/metadata).
-- Scene and shot plans.
-- AI-video prompts and platform-specific production instructions.
-- Other editable project documents.
+The artifact's history should allow users to:
 
-The feature is a history of the user's creative work, not a history of Dramora's source code or model versions.
+- Browse versions by date, name, and change description.
+- See who or what created a version: user action or AI-assisted operation.
+- Open an earlier version without changing the current draft.
+- Compare two versions and identify what changed.
+- Restore an earlier version.
 
-#### 2.2 Drafts, autosave, and named versions
+Restoration must be non-destructive: restoring an old version creates a new revision based on that content. It must not erase the revisions created after the selected version.
 
-Separate the continuously edited working draft from named/meaningful versions:
+#### 2.4 Data and security direction
 
-- **Working draft:** the current editable state. Autosave changes without creating a permanent user-visible version for every keystroke.
-- **Automatic checkpoint:** create a recoverable checkpoint at meaningful boundaries, such as before a large AI rewrite, after a successful AI operation, or before a destructive replacement.
-- **Named version:** a user-created milestone with a title and optional note, for example `Original screenplay`, `Producer feedback revision`, or `Final dialogue pass`.
-- **AI revision proposal:** Dramora prepares a proposed change or diff. The user can review and accept/reject it; AI must not silently overwrite approved content.
+Use the existing Supabase PostgreSQL database initially. Do not add a separate database or paid version-history service.
 
-Use a short debounce for draft persistence and coalesce rapid edits. Checkpoint frequency and retention limits must be configurable and tested against storage/database costs. Do not create a full snapshot on every keystroke.
+Conceptual records:
 
-#### 2.3 History actions
+- **Artifact:** the current editable project item and its ownership.
+- **Artifact revision:** an immutable snapshot, with timestamp, author/source, optional note, parent revision, and content.
+- **Revision metadata:** optional structured details about the AI operation or user action that produced the revision.
 
-The user-facing history should support these operations:
+Keep the working draft separate from immutable revision snapshots. Apply Row Level Security and verify that users can access only artifacts and revisions they are authorized to access. A revision identifier alone must never grant access.
 
-- List versions with title, revision number, timestamp, author/source (user or Dramora), and optional note.
-- Open/read an older version without changing the current draft.
-- Compare two versions, initially with a readable text diff for supported document types.
-- Restore an older version.
-- Create a named version.
-- Show whether a revision came from a user edit, accepted AI operation, import, or restore.
+Store revision content in PostgreSQL initially. Consider file/object storage only if actual artifact size or usage makes that necessary and the cost has been reviewed.
 
-Restore must be non-destructive. Restoring revision 4 while revision 9 is current creates a new revision based on revision 4; it must not delete revisions 5–9 or move the history pointer backwards. This preserves an auditable timeline and allows the user to recover both directions.
+#### 2.5 Delivery sequence
 
-A future branching/fork capability may let users create a separate creative direction from any revision (for example, an alternate ending). This is distinct from restoring the main working line and should not be required for the first version-history release.
+1. Establish reliable artifact saving and autosave.
+2. Add immutable snapshots and automatic checkpoints.
+3. Add named versions and a history timeline.
+4. Add version comparison.
+5. Add non-destructive restore.
+6. Add richer provenance and creative branching only when justified by real user needs.
 
-#### 2.4 Data model direction
+Alternative creative branches/forks are a later enhancement, not a requirement for the first version-history release.
 
-Use append-only revision records rather than overwriting prior versions. A conceptual model:
+### 3. Important separation
 
-- `project_artifacts`: current artifact identity, project ownership, artifact type, current revision reference, and mutable working-draft pointer.
-- `artifact_revisions`: immutable revision ID, artifact ID, monotonically increasing revision number, parent revision ID, content/storage reference, content hash, title/note, source, author/user ID, and creation timestamp.
-- `artifact_revision_events` (optional if needed): audit events such as restore, compare, rename, accepted AI proposal, or export.
+- Git commits and application releases describe changes to Dramora's software.
+- Artifact revisions describe changes to a user's creative work.
+- A software release must never alter or reset a user's artifact history.
+- Restoring a creative artifact must never roll back the application version or database schema.
+- Both systems should preserve history, but they solve different problems.
 
-Large document bodies may be stored in PostgreSQL for small/medium text, or in private object storage with a database reference and verified content hash when size justifies it. Do not duplicate large content in multiple tables without a retention and cost plan. Keep revision metadata and ownership/authorization checks in PostgreSQL.
+### 4. Approval and implementation boundary
 
-Use row-level security so users can access only artifacts and revisions belonging to projects they are authorized to access. A revision must inherit the artifact's access boundary; knowing a revision ID must never grant access. Apply the same rules to exports and AI retrieval.
-
-This is a design direction, not a finalized SQL schema. The concrete schema, indexing, retention, and storage choice require a separate implementation design and migration review.
-
-#### 2.5 AI and content integrity
-
-- Preserve original user messages and source material; summaries or AI-generated revisions do not replace canonical originals.
-- AI-generated edits should be represented as proposals or explicitly accepted operations.
-- Before a large rewrite or replacement, create a recoverable checkpoint.
-- Store enough provenance to identify whether a revision was created by the user, an AI operation, an import, or a restore.
-- Never claim a document was restored unless the new revision was successfully persisted.
-- Do not use project content to train Dramora's own AI systems, consistent with the existing privacy requirements.
-- Version history must work even if the selected AI provider or model later becomes unavailable.
-
-#### 2.6 Delivery sequence
-
-1. Define artifact types and ownership boundaries.
-2. Design and review the revision schema, RLS policies, and storage strategy.
-3. Implement immutable revisions and safe restore for one text document type.
-4. Add version list, named checkpoints, and text comparison.
-5. Integrate checkpoints around AI rewrite/accept operations.
-6. Extend the same revision service to other artifact types.
-7. Consider project-wide snapshots and alternate branches only after artifact-level history is reliable.
-
-### 3. Versioning terminology
-
-Use these terms consistently in product and engineering documentation:
-
-- **Commit:** a source-code change in Git.
-- **Branch:** an isolated line of source-code development.
-- **Tag:** an immutable Git reference marking a release commit.
-- **Release:** a published application version.
-- **Environment:** an isolated runtime target such as local, preview, staging, or production.
-- **Artifact:** an editable item inside a user's Dramora project.
-- **Revision:** an immutable saved state of an artifact.
-- **Checkpoint:** a recoverable revision created at a meaningful point.
-- **Restore:** create a new current revision from the content of an earlier revision.
-- **Fork/alternate direction:** a separate creative line originating from an earlier revision.
-
-### 4. Rollout constraints
-
-This architecture is documentation only until separately implemented and validated. Do not create or rename Git branches, configure Cloudflare, provision Supabase projects, change deployment targets, or add version-history UI/schema as part of the documentation change. The existing repository's current branch list and deployment configuration must be audited before adopting this target workflow. In particular, the current default branch is `main`, but that fact alone does not prove that it is already a protected production branch or that it is connected to a production deployment.
+This section records the agreed operating direction. It does not authorize automatic changes to GitHub branch protections, CI workflows, Cloudflare Worker deployments, Supabase resources, database schema, or application UI. Implement those items in small, reviewed steps when requested.
