@@ -494,7 +494,7 @@ The browser will be able to read only its own task/summary records. Task executi
 - Defined the proposed Semantic Versioning policy, including pre-release identifiers and immutable release tags.
 - Defined the proposed `main` / `develop` / short-lived feature branch workflow, PR gates, staging QA, production release, and hotfix path.
 - Documented local, PR preview, staging, and production environment separation.
-- Specified Cloudflare Pages previews and a cost-conscious Supabase local + separate staging/production project approach.
+- Initially documented a multi-environment proposal; this has now been superseded by the simpler Cloudflare Workers and local/production workflow recorded below.
 - Added the user-facing revision model: working drafts, automatic checkpoints, named versions, AI proposals, comparison, non-destructive restore, and a later optional fork/alternate direction capability.
 - Recorded the conceptual append-only revision data model, authorization boundaries, AI provenance, and staged implementation sequence.
 
@@ -513,14 +513,47 @@ The browser will be able to read only its own task/summary records. Task executi
 - No GitHub branch protection or environment settings changed.
 - No Cloudflare or Supabase deployment configuration changed.
 - No application code, database schema, or user-facing version-history feature implemented.
-- The target environment workflow must be reconciled with the actual Cloudflare Pages project, Supabase plan/projects, and current CI workflow before activation.
+- The simplified target workflow must be checked against the actual Cloudflare Workers deployment and current CI workflow before activation.
 
 ### Research references
 - Semantic Versioning 2.0.0: https://semver.org/spec/v2.0.0.html
 - GitHub Actions deployment environments: https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments
 - GitHub status checks: https://docs.github.com/en/pull-requests/reference/status-checks
-- Cloudflare Pages preview deployments: https://developers.cloudflare.com/pages/configuration/preview-deployments/
-- Cloudflare Pages branch deployment controls: https://developers.cloudflare.com/pages/configuration/branch-build-controls/
 - Supabase deployment and branching: https://supabase.com/docs/guides/deployment
 - Supabase managing environments: https://supabase.com/docs/guides/deployment/managing-environments
 - Supabase branching: https://supabase.com/docs/guides/deployment/branching
+
+
+## 2026-11-30 — Simplified versioning and Cloudflare Workers deployment decision
+
+### Agreed developer workflow
+- Keep `main` as the only permanent branch.
+- Use short-lived `feat/*`, `fix/*`, `docs/*`, and `chore/*` branches.
+- Test locally, open a pull request, require the existing CI checks, review, then merge to `main`.
+- Do not maintain a permanent `develop` branch, permanent release branches, or a separate hotfix process.
+- Use Semantic Versioning for deliberate application releases. Keep Git release tags and `package.json` versions aligned; do not create a release for every commit.
+- Use local development and the production environment initially. An isolated preview Worker may be added when deployed browser testing is needed, but it must not access production secrets or production data.
+- Do not add a hosted staging database or permanent staging environment at this stage.
+
+### Cloudflare deployment clarification
+- Cloudflare Workers is the only approved Cloudflare deployment target for Dramora.
+- Use Wrangler and the supported Workers build/deployment workflow.
+- The blueprint must not describe or recommend any other Cloudflare hosting product.
+- No Cloudflare configuration or deployment settings were changed by this documentation update.
+
+### Database safety
+- Develop and test schema changes with local Supabase migrations.
+- Review migrations before applying them to the production Supabase project.
+- Never use production data for experimental testing.
+- Keep credentials out of Git and out of preview configuration.
+
+### User-facing creative version history
+- Keep the professional artifact revision model: autosaved working draft, immutable checkpoints, named versions, history timeline, comparison, and non-destructive restore.
+- Store revisions in the existing Supabase PostgreSQL database initially; do not introduce a separate paid service or database.
+- Preserve actor/source and revision provenance, enforce ownership through RLS, and keep old revisions when restoring.
+- Defer creative forks/alternate branches until a real need is established.
+
+### Status
+- Updated `DRAMORA_TECHNICAL_BLUEPRINT.md` and this implementation log only.
+- No application code, database schema, migrations, branches, CI settings, branch protections, secrets, or deployment configuration were changed.
+- The earlier multi-branch and multi-environment proposal is superseded by this simpler agreed approach.
