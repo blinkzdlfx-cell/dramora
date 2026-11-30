@@ -557,3 +557,27 @@ The browser will be able to read only its own task/summary records. Task executi
 - Updated `DRAMORA_TECHNICAL_BLUEPRINT.md` and this implementation log only.
 - No application code, database schema, migrations, branches, CI settings, branch protections, secrets, or deployment configuration were changed.
 - The earlier multi-branch and multi-environment proposal is superseded by this simpler agreed approach.
+
+
+## 2026-11-30 — Dramora floating conversation interface
+
+### Product and UI decision
+- The single user-facing AI entity and chat experience is named **Dramora**. Do not label it "AI Assistant" or introduce another assistant persona/name in the interface.
+- The conversation is not a permanently fixed third workspace column.
+- Users first activate Dramora through an explicit workspace entry point such as **Open Dramora** or **Start a conversation**.
+- Once a conversation is active, it can be minimised into a compact floating launcher/bubble.
+- The launcher is draggable, stays within the viewport and reopens the conversation in a layered floating panel.
+- The panel can be minimised or closed without deleting the conversation or interrupting durable background work.
+- Desktop uses a compact overlay; mobile uses a responsive bottom sheet or near-full-screen overlay with safe-area spacing and clear controls.
+- The creative workspace remains the primary surface. Users must be able to minimise Dramora to inspect documents, images and visual references.
+- Conversation text remains in the chat surface, while substantial deliverables and saved creative artifacts appear in their appropriate workspace locations.
+- The floating UI is only a presentation layer over the existing persisted conversation and task lifecycle.
+
+### Prototype scope
+- Google AI Studio is being used first to explore the frontend interaction and visual design with local mock data only.
+- The prototype must not add a backend, database, authentication, provider integrations, API keys or deployment configuration.
+- The existing product boundaries remain unchanged: no native image or video generation is introduced by this UI decision.
+
+### Status
+- Updated the technical blueprint and implementation log only.
+- No application components, database schema, migrations, infrastructure or deployment settings were changed.
