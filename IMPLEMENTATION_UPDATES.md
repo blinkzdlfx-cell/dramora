@@ -484,3 +484,43 @@ The browser will be able to read only its own task/summary records. Task executi
 - The CI run was triggered by the documentation commit after both source changes were already on `main`, so the validated commit includes the AuthScreen and App changes.
 - Cloudflare production deployment completion and live browser behavior have not been independently verified in this session.
 - Retest both Create Account entry points after Cloudflare finishes deploying. If registration still reports `Failed to fetch`, inspect fresh Auth logs and browser Network/Console details at the same timestamp. Do not change Supabase project settings without new evidence.
+
+
+## 2026-11-30 — Versioning and environment strategy documented
+
+### Documentation changes
+- Added a dedicated versioning architecture section to the technical blueprint.
+- Distinguished developer release versioning from user-facing creative artifact revision history.
+- Defined the proposed Semantic Versioning policy, including pre-release identifiers and immutable release tags.
+- Defined the proposed `main` / `develop` / short-lived feature branch workflow, PR gates, staging QA, production release, and hotfix path.
+- Documented local, PR preview, staging, and production environment separation.
+- Specified Cloudflare Pages previews and a cost-conscious Supabase local + separate staging/production project approach.
+- Added the user-facing revision model: working drafts, automatic checkpoints, named versions, AI proposals, comparison, non-destructive restore, and a later optional fork/alternate direction capability.
+- Recorded the conceptual append-only revision data model, authorization boundaries, AI provenance, and staged implementation sequence.
+
+### Repository observations at time of documentation
+- Repository: `blinkzdlfx-cell/dramora`; default branch: `main`.
+- Existing branches include `main` and multiple phase/documentation/fix branches. No `develop` branch appeared in the first page of the branch listing; branch inventory must be completed before adopting the target workflow.
+- `package.json` currently declares version `0.1.0`.
+- Existing GitHub Actions workflow is `.github/workflows/ci.yml`.
+- Supabase configuration and a migrations directory exist. Their current migration contents and hosted project connections still require audit.
+- The repository currently has exactly two primary living project documents; this update preserves that rule.
+
+### Important status
+- Documentation updated only.
+- No branches created, renamed, merged, or deleted.
+- No release tags created.
+- No GitHub branch protection or environment settings changed.
+- No Cloudflare or Supabase deployment configuration changed.
+- No application code, database schema, or user-facing version-history feature implemented.
+- The target environment workflow must be reconciled with the actual Cloudflare Pages project, Supabase plan/projects, and current CI workflow before activation.
+
+### Research references
+- Semantic Versioning 2.0.0: https://semver.org/spec/v2.0.0.html
+- GitHub Actions deployment environments: https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments
+- GitHub status checks: https://docs.github.com/en/pull-requests/reference/status-checks
+- Cloudflare Pages preview deployments: https://developers.cloudflare.com/pages/configuration/preview-deployments/
+- Cloudflare Pages branch deployment controls: https://developers.cloudflare.com/pages/configuration/branch-build-controls/
+- Supabase deployment and branching: https://supabase.com/docs/guides/deployment
+- Supabase managing environments: https://supabase.com/docs/guides/deployment/managing-environments
+- Supabase branching: https://supabase.com/docs/guides/deployment/branching
