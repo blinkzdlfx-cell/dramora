@@ -1592,7 +1592,7 @@ Use a responsive workspace with three principal areas:
 - Project title and navigation.
 - Conversations.
 - Documents and folders.
-- Assets.
+- Assets and visual references.
 - Project organisation controls.
 - Collapsible on desktop and adapted for mobile.
 
@@ -1600,16 +1600,32 @@ Use a responsive workspace with three principal areas:
 - General document editor.
 - Screenplay editor.
 - Document preview.
-- Asset viewer.
+- Asset and image viewer.
 - Version history and comparison/review views.
+- Future visual-generation and media-review surfaces must retain usable screen space.
 
-**Dramora assistant panel**
-- Remains accessible while a document is being edited.
-- Understands the active document and selected content.
-- Supports contextual requests such as improving a paragraph, rewriting a scene, expanding a character, checking continuity, reviewing a screenplay or generating a scene breakdown.
-- Can be collapsed to provide more writing space.
+**Dramora — floating conversational interface**
 
-On mobile, prioritise a focused editing experience. Navigation, document actions and the assistant should be accessible through compact, responsive controls rather than forcing a desktop three-column layout onto a narrow screen.
+The product's single AI entity and conversational experience is named **Dramora**. Do not label it "AI Assistant", "AI Assistant Panel", or give it a separate assistant persona/name. In user-facing UI, use the name **Dramora**.
+
+Dramora's conversation UI is a contextual, floating workspace tool, not a permanently fixed third column:
+
+- The workspace initially provides a clear **Open Dramora** / **Start a conversation** entry point. The floating conversation bubble should not permanently occupy the screen before the user activates it.
+- Activating that entry point opens a Dramora conversation. The conversation can then be minimised into a compact floating launcher/bubble.
+- The launcher is draggable so the user can move it to a convenient screen position. Keep it within the visible viewport, provide a sensible default edge position, and avoid covering important controls.
+- Selecting the launcher reopens the conversation in a layered floating panel above the workspace.
+- The panel can be minimised back to the bubble or closed. Closing/minimising the UI must not delete the conversation or stop a durable background task.
+- On desktop, use a compact overlay panel that can be repositioned or docked where practical. Do not permanently reserve a large column for it.
+- On mobile, use a responsive bottom sheet or near-full-screen overlay with clear minimise/close controls, safe-area spacing, and a usable composer. The underlying workspace should remain visible where practical and return immediately when Dramora is minimised.
+- The floating panel must have a clear visual layer and appropriate stacking order, but must not unnecessarily obscure the project canvas, documents, reference cards, or images. Allow the user to minimise it whenever they need to inspect the underlying creative material.
+- Keep the conversation's text and controls inside the floating conversation surface. Substantial deliverables, saved documents, reference cards and other project outputs should appear in their proper workspace locations, not be trapped inside chat bubbles.
+- Dramora must understand the active project, current studio, open document, selected content and relevant authorised project context.
+- Support the existing composer requirements: text entry, microphone transcription, send/stop state, streaming responses, task progress, retry where appropriate, and the approved autonomy selector.
+- The initial release remains text-first and does not add image upload or native image/video generation. The layout must nevertheless preserve visibility of existing visual references and be ready to accommodate future media tools without redesigning the entire workspace.
+
+The floating launcher and conversation panel are presentation controls only. They must use the existing persisted conversation/task lifecycle; hiding, moving, minimising or reopening the interface must not discard messages, cancel durable work, or alter task state.
+
+On mobile, prioritise the active creative material. The user must be able to inspect documents and visual references without a permanently occupying assistant panel.
 
 ### 29.9 Document organisation — confirmed direction
 
