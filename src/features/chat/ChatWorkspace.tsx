@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { getSupabaseClient } from "@/lib/supabase/client";
 import {
   appendUserMessage,
   listMessages,
@@ -74,26 +73,9 @@ export function ChatWorkspace({
     };
     window.addEventListener("focus", onFocus);
 
-    const supabase = getSupabaseClient();
-    const channel = supabase?.channel(`conversation-${conversationId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${conversationId}`,
-        },
-        () => {
-          void refresh().catch(() => undefined);
-        },
-      )
-      .subscribe();
-
     return () => {
       active = false;
       window.removeEventListener("focus", onFocus);
-      if (channel) void supabase?.removeChannel(channel);
     };
   }, [conversationId, ownerId, refresh]);
 
