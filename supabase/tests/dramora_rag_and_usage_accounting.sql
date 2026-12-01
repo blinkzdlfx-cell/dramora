@@ -18,7 +18,7 @@ begin
   ) then
     raise exception 'knowledge embedding column is missing';
   end if;
-  if not has_table_privilege('authenticated', 'public.dramora_knowledge_chunks', 'SELECT') = false
+  if has_table_privilege('authenticated', 'public.dramora_knowledge_chunks', 'SELECT')
      or has_table_privilege('anon', 'public.dramora_knowledge_chunks', 'SELECT') then
     raise exception 'knowledge chunks must not be exposed to browser roles';
   end if;
