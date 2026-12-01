@@ -16,6 +16,7 @@ import type {
   WorkspaceSettings,
 } from '../../types';
 import { POLICY_VERSIONS } from '../../lib/mockService';
+import { getAdvancedFeatureFlags, setAdvancedToolsEnabled } from '../../lib/featureFlags';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import {
@@ -57,6 +58,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onNavigate,
 }) => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [advancedToolsEnabled, setAdvancedToolsEnabledState] = useState(() =>
+    Object.values(getAdvancedFeatureFlags()).some(Boolean)
+  );
 
   const storagePercent = Math.min(
     92,
@@ -104,6 +108,28 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               style={{ width: `${storagePercent}%` }}
             />
           </div>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-white/10 bg-[#18191B] p-5 space-y-3">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-sm font-semibold text-[#F1F3F4]">Advanced tools</h2>
+            <p className="mt-1 text-sm leading-5 text-[#9AA0A6]">
+              Reveal Bible, timeline, relationship mapping, platform research, production prep, packs and continuity tools.
+            </p>
+          </div>
+          <input
+            type="checkbox"
+            aria-label="Enable advanced tools"
+            checked={advancedToolsEnabled}
+            onChange={(event) => {
+              const enabled = event.target.checked;
+              setAdvancedToolsEnabled(enabled);
+              setAdvancedToolsEnabledState(enabled);
+            }}
+            className="h-5 w-5 shrink-0 accent-[#A8C7FA]"
+          />
         </div>
       </section>
 
