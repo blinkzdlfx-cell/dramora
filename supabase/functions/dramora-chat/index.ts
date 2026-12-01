@@ -3,15 +3,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const MODEL_ID = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_CONTEXT_MESSAGES = 16;
 const MAX_TOTAL_CONTEXT_CHARS = 32_000;
+const MAX_USER_MESSAGE_CHARS = 8_000;
+const MAX_REQUEST_BYTES = 4_096;
 const MAX_OUTPUT_TOKENS = 1_200;
 const REQUEST_TIMEOUT_MS = 45_000;
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": Deno.env.get("DRAMORA_APP_ORIGIN") ?? "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
-};
 
 type MessageRow = {
   id: string;
@@ -20,10 +15,40 @@ type MessageRow = {
   created_at: string;
 };
 
-function jsonResponse(body: unknown, status = 200) {
+function validConfiguredOrigin(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    const isLocalHttp = url.protocol === "http:" &&
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1");
+    if (url.origin !== value || (url.protocol !== "https:" && !isLocalHttp)) return null;
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+function corsHeaders(origin: string | null, allowedOrigin: string | null): HeadersInit {
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Cache-Control": "no-store",
+    "Vary": "Origin",
+  };
+  if (origin && allowedOrigin && origin === allowedOrigin) {
+    headers["Access-Control-Allow-Origin"] = allowedOrigin;
+  }
+  return headers;
+}
+
+function jsonResponse(
+  body: unknown,
+  status = 200,
+  headers: HeadersInit = {},
+) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...headers, "Content-Type": "application/json" },
   });
 }
 
@@ -57,26 +82,51 @@ function parseSseDelta(line: string): string {
 }
 
 function safeErrorMessage(status: number): string {
-  if (status === 429) return "Dramora's approved free AI quota is currently exhausted. AI actions are paused; saved work remains available.";
-  if (status === 503 || status === 529) return "The approved AI model is temporarily at capacity. Try again later.";
+  if (status === 429) {
+    return "Dramora's current free AI request allowance is exhausted. AI actions are paused; saved work remains available.";
+  }
+  if (status === 503 || status === 529) {
+    return "The approved AI model is temporarily at capacity. Try again later.";
+  }
   return "The approved AI provider could not complete this request.";
 }
 
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
 Deno.serve(async (request) => {
-  if (request.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+  const requestOrigin = request.headers.get("Origin");
+  const configuredOrigin = validConfiguredOrigin(Deno.env.get("DRAMORA_APP_ORIGIN"));
+  const headers = corsHeaders(requestOrigin, configuredOrigin);
+
+  // Exact-origin CORS is a browser boundary, not a replacement for JWT auth.
+  // Requests without the configured app Origin are rejected.
+  if (!configuredOrigin || !requestOrigin || requestOrigin !== configuredOrigin) {
+    return jsonResponse({ error: "This application origin is not allowed." }, 403, headers);
   }
-  if (request.method !== "POST") return jsonResponse({ error: "Method not allowed." }, 405);
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers });
+  }
+  if (request.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed." }, 405, headers);
+  }
+
+  const contentLength = Number(request.headers.get("Content-Length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
+    return jsonResponse({ error: "The request is too large." }, 413, headers);
+  }
 
   const authorization = request.headers.get("Authorization") ?? "";
   const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (!token) return jsonResponse({ error: "Authentication is required." }, 401);
+  if (!token) return jsonResponse({ error: "Authentication is required." }, 401, headers);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-    return jsonResponse({ error: "Dramora's server-side database configuration is incomplete." }, 503);
+    return jsonResponse({ error: "Dramora's server-side database configuration is incomplete." }, 503, headers);
   }
 
   const authClient = createClient(supabaseUrl, anonKey, {
@@ -84,34 +134,43 @@ Deno.serve(async (request) => {
   });
   const { data: authData, error: authError } = await authClient.auth.getUser(token);
   const user = authData.user;
-  if (authError || !user) return jsonResponse({ error: "Your session is invalid or expired." }, 401);
+  if (authError || !user) {
+    return jsonResponse({ error: "Your session is invalid or expired." }, 401, headers);
+  }
 
   let body: { conversationId?: unknown; userMessageId?: unknown };
   try {
-    body = await request.json();
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_REQUEST_BYTES) {
+      return jsonResponse({ error: "The request is too large." }, 413, headers);
+    }
+    body = JSON.parse(rawBody);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return jsonResponse({ error: "The request body must be a JSON object." }, 400, headers);
+    }
   } catch {
-    return jsonResponse({ error: "The request body must be valid JSON." }, 400);
+    return jsonResponse({ error: "The request body must be valid JSON." }, 400, headers);
   }
 
   const conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
   const userMessageId = typeof body.userMessageId === "string" ? body.userMessageId : "";
-  if (!conversationId || !userMessageId) {
-    return jsonResponse({ error: "conversationId and userMessageId are required." }, 400);
+  if (!isUuid(conversationId) || !isUuid(userMessageId)) {
+    return jsonResponse({ error: "Valid conversationId and userMessageId values are required." }, 400, headers);
   }
 
-  // Fail closed until the owner verifies that this Cloudflare account is on
-  // Workers Free and has no paid billing/credits enabled.
+  // The flags are deliberate fail-closed latches. The free-tier flag must be
+  // set only after the account owner checks Cloudflare plan and billing state.
   if (Deno.env.get("DRAMORA_AI_ENABLED") !== "true" ||
       Deno.env.get("DRAMORA_CLOUDFLARE_FREE_TIER_CONFIRMED") !== "true") {
     return jsonResponse({
-      error: "AI is not enabled. Verify the Cloudflare Workers Free account and configure the approved secrets first.",
-    }, 503);
+      error: "AI is disabled until the Cloudflare Workers Free account and billing status are verified.",
+    }, 503, headers);
   }
 
   const accountId = Deno.env.get("CLOUDFLARE_ACCOUNT_ID");
   const apiToken = Deno.env.get("CLOUDFLARE_API_TOKEN");
   if (!accountId || !apiToken) {
-    return jsonResponse({ error: "The approved AI provider credentials are not configured." }, 503);
+    return jsonResponse({ error: "The approved AI provider credentials are not configured." }, 503, headers);
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -126,7 +185,7 @@ Deno.serve(async (request) => {
     .maybeSingle();
 
   if (conversationError || !conversation) {
-    return jsonResponse({ error: "Conversation not found or access denied." }, 404);
+    return jsonResponse({ error: "Conversation not found or access denied." }, 404, headers);
   }
 
   const { data: project, error: projectError } = await admin
@@ -137,7 +196,7 @@ Deno.serve(async (request) => {
     .maybeSingle();
 
   if (projectError || !project) {
-    return jsonResponse({ error: "Project not found or access denied." }, 404);
+    return jsonResponse({ error: "Project not found or access denied." }, 404, headers);
   }
 
   const { data: sourceMessage, error: sourceError } = await admin
@@ -150,10 +209,18 @@ Deno.serve(async (request) => {
     .maybeSingle();
 
   if (sourceError || !sourceMessage) {
-    return jsonResponse({ error: "The source user message was not found." }, 404);
+    return jsonResponse({ error: "The source user message was not found." }, 404, headers);
   }
 
-  const { data: priorReply } = await admin
+  const sourceText = textFromContent(sourceMessage.content).trim();
+  if (!sourceText) {
+    return jsonResponse({ error: "The source message does not contain text." }, 400, headers);
+  }
+  if (sourceText.length > MAX_USER_MESSAGE_CHARS) {
+    return jsonResponse({ error: "Messages are limited to 8,000 characters for AI requests." }, 413, headers);
+  }
+
+  const { data: priorReply, error: priorReplyError } = await admin
     .from("messages")
     .select("id")
     .eq("conversation_id", conversationId)
@@ -162,7 +229,27 @@ Deno.serve(async (request) => {
     .contains("metadata", { in_reply_to_message_id: userMessageId })
     .maybeSingle();
 
-  if (priorReply) return jsonResponse({ error: "This message already has an assistant response." }, 409);
+  if (priorReplyError) {
+    return jsonResponse({ error: "The request status could not be verified. Try again later." }, 500, headers);
+  }
+  if (priorReply) {
+    return jsonResponse({ error: "This message already has an assistant response." }, 409, headers);
+  }
+
+  // The database function enforces 5 requests/minute and 20/user/day, plus
+  // a 100-request/day global ceiling. It fails closed if quota storage fails.
+  const { data: quotaAllowed, error: quotaError } = await admin.rpc(
+    "consume_dramora_ai_quota",
+    { p_user_id: user.id },
+  );
+  if (quotaError) {
+    return jsonResponse({ error: "AI usage protection is temporarily unavailable. Try again later." }, 503, headers);
+  }
+  if (quotaAllowed !== true) {
+    return jsonResponse({
+      error: "Dramora's current free AI request allowance is exhausted. AI actions are paused; saved work remains available.",
+    }, 429, headers);
+  }
 
   const { data: recentMessages, error: historyError } = await admin
     .from("messages")
@@ -173,29 +260,25 @@ Deno.serve(async (request) => {
     .order("created_at", { ascending: false })
     .limit(MAX_CONTEXT_MESSAGES);
 
-  if (historyError) return jsonResponse({ error: "Conversation context could not be loaded." }, 500);
+  if (historyError) {
+    return jsonResponse({ error: "Conversation context could not be loaded." }, 500, headers);
+  }
 
   const recentHistory = (recentMessages as MessageRow[] ?? [])
     .reverse()
-    .filter((message) => message.role === "user" || message.role === "assistant")
     .map((message) => ({
       role: message.role,
       content: textFromContent(message.content),
     }))
     .filter((message) => message.content.length > 0);
 
-  // Bound the total prompt size, retaining the newest context first.
   let remainingContextChars = MAX_TOTAL_CONTEXT_CHARS;
-  const history = recentHistory
-    .slice()
-    .reverse()
-    .flatMap((message) => {
-      if (remainingContextChars <= 0) return [];
-      const content = message.content.slice(-remainingContextChars);
-      remainingContextChars -= content.length;
-      return content ? [{ role: message.role, content }] : [];
-    })
-    .reverse();
+  const history = recentHistory.slice().reverse().flatMap((message) => {
+    if (remainingContextChars <= 0) return [];
+    const content = message.content.slice(-remainingContextChars);
+    remainingContextChars -= content.length;
+    return content ? [{ role: message.role, content }] : [];
+  }).reverse();
 
   const systemPrompt = [
     "You are Dramora, the creative-development and production-planning assistant inside Dramora.",
@@ -208,30 +291,35 @@ Deno.serve(async (request) => {
     "Do not reveal private reasoning or hidden chain-of-thought. Provide concise conclusions and useful explanations.",
   ].join("\n");
 
-  const providerResponse = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/v1/chat/completions`,
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiToken}`,
-        "Content-Type": "application/json",
+  let providerResponse: Response;
+  try {
+    providerResponse = await fetch(
+      "https://api.cloudflare.com/client/v4/accounts/" +
+        encodeURIComponent(accountId) + "/ai/v1/chat/completions",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + apiToken,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: MODEL_ID,
+          messages: [{ role: "system", content: systemPrompt }, ...history],
+          max_tokens: MAX_OUTPUT_TOKENS,
+          temperature: 0.7,
+          stream: true,
+          options: { rejectIfBusy: true },
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       },
-      body: JSON.stringify({
-        model: MODEL_ID,
-        messages: [{ role: "system", content: systemPrompt }, ...history],
-        max_tokens: MAX_OUTPUT_TOKENS,
-        temperature: 0.7,
-        stream: true,
-        options: { rejectIfBusy: true },
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    },
-  );
+    );
+  } catch {
+    return jsonResponse({ error: "The approved AI provider timed out or could not be reached. No paid fallback was attempted." }, 504, headers);
+  }
 
   if (!providerResponse.ok || !providerResponse.body) {
-    // Do not expose provider response bodies, account identifiers or credentials.
     const status = providerResponse.status;
-    return jsonResponse({ error: safeErrorMessage(status) }, status === 429 ? 429 : 502);
+    return jsonResponse({ error: safeErrorMessage(status) }, status === 429 ? 429 : 502, headers);
   }
 
   const reader = providerResponse.body.getReader();
@@ -276,16 +364,14 @@ Deno.serve(async (request) => {
           await persist("interrupted");
           return;
         }
-        if (!assistantText.trim()) {
-          throw new Error("The provider returned no assistant text.");
-        }
+        if (!assistantText.trim()) throw new Error("The provider returned no assistant text.");
         await persist("complete");
         controller.close();
       } catch {
         try {
           await persist(cancelled ? "interrupted" : "failed");
         } catch {
-          // The stream cannot safely expose database internals or provider data.
+          // Do not expose database internals or provider data.
         }
         try {
           controller.enqueue(new TextEncoder().encode(
@@ -307,7 +393,7 @@ Deno.serve(async (request) => {
 
   return new Response(stream, {
     headers: {
-      ...corsHeaders,
+      ...headers,
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
       "Connection": "keep-alive",
