@@ -402,7 +402,7 @@ export default function App() {
       id: uid('msg'),
       conversation_id: convId,
       role: 'assistant',
-      content: '',
+      content: 'What would you like to create first?',
       timestamp: formatNowTime(),
       status: 'complete',
       contextUsed: ['New workspace'],
