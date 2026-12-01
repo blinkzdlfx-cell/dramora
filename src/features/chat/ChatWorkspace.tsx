@@ -44,6 +44,7 @@ export function ChatWorkspace({
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [streamingText, setStreamingText] = useState("");
   const [error, setError] = useState("");
 
   const refresh = useCallback(async () => {
@@ -66,6 +67,13 @@ export function ChatWorkspace({
         if (active) setLoading(false);
       });
 
+    // Realtime is deliberately not required by the initial architecture.
+    // Refresh on focus and after sends; persisted Postgres state is authoritative.
+    const onFocus = () => {
+      void refresh().catch(() => undefined);
+    };
+    window.addEventListener("focus", onFocus);
+
     const supabase = getSupabaseClient();
     const channel = supabase?.channel(`conversation-${conversationId}`)
       .on(
@@ -84,6 +92,7 @@ export function ChatWorkspace({
 
     return () => {
       active = false;
+      window.removeEventListener("focus", onFocus);
       if (channel) void supabase?.removeChannel(channel);
     };
   }, [conversationId, ownerId, refresh]);
@@ -94,6 +103,7 @@ export function ChatWorkspace({
     if (!text || sending) return;
 
     setSending(true);
+    setStreamingText("");
     setError("");
     setDraft("");
 
@@ -109,17 +119,17 @@ export function ChatWorkspace({
       );
 
       try {
-        await requestAssistantResponse({
-          conversationId,
-          userMessageId: saved.id,
-        });
+        await requestAssistantResponse(
+          { conversationId, userMessageId: saved.id },
+          (delta) => setStreamingText((current) => current + delta),
+        );
         await refresh();
       } catch (cause) {
         await refresh().catch(() => undefined);
         setError(
           cause instanceof Error
-            ? `Your message is saved, but Dramora's assistant service did not complete the request: ${cause.message}`
-            : "Your message is saved, but the assistant service did not complete the request.",
+            ? `Your message is saved, but Dramora could not complete the response: ${cause.message}`
+            : "Your message is saved, but Dramora could not complete the response.",
         );
       }
     } catch (cause) {
@@ -127,6 +137,7 @@ export function ChatWorkspace({
       setError(cause instanceof Error ? cause.message : "Your message could not be saved.");
     } finally {
       setSending(false);
+      setStreamingText("");
     }
   }
 
@@ -168,6 +179,14 @@ export function ChatWorkspace({
             )}
           </article>
         ))}
+        {sending && (
+          <article className="mr-auto max-w-[92%] rounded-2xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 sm:max-w-[80%]">
+            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-violet-300">Dramora</p>
+            <p className="whitespace-pre-wrap break-words text-sm leading-6 text-zinc-200">
+              {streamingText || "Dramora is responding..."}
+            </p>
+          </article>
+        )}
       </div>
 
       {error && (
@@ -188,7 +207,7 @@ export function ChatWorkspace({
         <div className="mt-3 flex items-center justify-between gap-3">
           <p className="text-xs text-zinc-600">Saved messages remain available when you return.</p>
           <Button disabled={sending || !draft.trim()} type="submit">
-            {sending ? "Sending..." : "Send"}
+            {sending ? "Responding..." : "Send"}
           </Button>
         </div>
       </form>
