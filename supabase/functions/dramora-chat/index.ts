@@ -68,16 +68,18 @@ function textFromContent(content: unknown): string {
   return "";
 }
 
-function parseSseDelta(line: string): string {
-  if (!line.startsWith("data:")) return "";
+function parseSseEvent(line: string): { delta: string; failed: boolean } {
+  if (!line.startsWith("data:")) return { delta: "", failed: false };
   const payload = line.slice(5).trim();
-  if (!payload || payload === "[DONE]") return "";
+  if (!payload || payload === "[DONE]") return { delta: "", failed: false };
   try {
     const event = JSON.parse(payload);
+    const failed = Boolean(event?.error) ||
+      event?.choices?.[0]?.finish_reason === "error";
     const delta = event?.choices?.[0]?.delta?.content;
-    return typeof delta === "string" ? delta : "";
+    return { delta: typeof delta === "string" ? delta : "", failed };
   } catch {
-    return "";
+    return { delta: "", failed: false };
   }
 }
 
@@ -327,6 +329,7 @@ Deno.serve(async (request) => {
   let buffer = "";
   let assistantText = "";
   let cancelled = false;
+  let providerStreamFailed = false;
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -355,15 +358,24 @@ Deno.serve(async (request) => {
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split("\n");
           buffer = lines.pop() ?? "";
-          for (const line of lines) assistantText += parseSseDelta(line);
+          for (const line of lines) {
+            const event = parseSseEvent(line);
+            if (event.failed) providerStreamFailed = true;
+            assistantText += event.delta;
+          }
         }
 
         buffer += decoder.decode();
-        if (buffer) assistantText += parseSseDelta(buffer);
+        if (buffer) {
+          const event = parseSseEvent(buffer);
+          if (event.failed) providerStreamFailed = true;
+          assistantText += event.delta;
+        }
         if (cancelled) {
           await persist("interrupted");
           return;
         }
+        if (providerStreamFailed) throw new Error("The provider stream reported an error.");
         if (!assistantText.trim()) throw new Error("The provider returned no assistant text.");
         await persist("complete");
         controller.close();
