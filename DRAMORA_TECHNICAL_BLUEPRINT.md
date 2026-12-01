@@ -2909,3 +2909,89 @@ Alternative creative branches/forks are a later enhancement, not a requirement f
 ### 4. Approval and implementation boundary
 
 This section records the agreed operating direction. It does not authorize automatic changes to GitHub branch protections, CI workflows, Cloudflare Worker deployments, Supabase resources, database schema, or application UI. Implement those items in small, reviewed steps when requested.
+
+
+## 32. Current implementation decisions and superseded architecture
+
+This section corrects conflicts between earlier planning material and the implementation decisions approved on December 1, 2026. It is the current architecture reference for implementation. `BUILD_NOW.md` controls implementation order, slice scope, and release acceptance.
+
+### 32.1 Frontend source of truth and deployment continuity
+
+- The approved Google AI Studio prototype is the frontend source of truth.
+- Adopt and preserve its existing components, layout, styling, visual language, and working interactions. Do not rebuild or redesign the frontend.
+- Simplification means reducing default navigation and interaction complexity while retaining advanced functionality behind More/feature flags; it does not mean deleting existing features.
+- Replace the old frontend implementation with the verified prototype while preserving required repository configuration, build scripts, environment conventions, routing, and Cloudflare Workers deployment compatibility.
+- Keep the current React/Vite application build compatible with Cloudflare Workers. Do not migrate hosting to Vercel or introduce a new deployment platform as part of frontend adoption.
+- Replace mock-service behavior incrementally behind existing service contracts where practical. A screen must not be connected to the backend until its schema, RLS policies, and tests are in place.
+
+### 32.2 Current backend and database boundaries
+
+- Supabase PostgreSQL is the only application database and canonical source of truth.
+- Supabase Auth provides identity; RLS protects user-owned records.
+- The browser may use the public Supabase URL and publishable key for operations protected by RLS.
+- Supabase Edge Functions are used for secret-bearing provider calls, orchestration, privileged operations, and work that must not execute in the browser.
+- Never expose service-role keys or model-provider secrets to the client.
+- Do not add D1, Neon, a second database, or another backend provider.
+- Do not introduce realtime sockets in the initial release. Use refetch-on-focus and bounded polling for task status where needed.
+
+### 32.3 Current AI orchestration and durable task execution
+
+The earlier recommendation to adopt LangGraph as a required orchestration foundation is superseded.
+
+- Use direct, bounded server-side model calls for ordinary conversational turns and small creative tasks.
+- Use explicit application task records, bounded steps, persisted outputs, and resumable state for multi-step work.
+- Slice 2 uses pgmq with bounded consumers for durable multi-step tasks, as specified in `BUILD_NOW.md`.
+- Do not require Cloudflare Workflows, Cloudflare Hyperdrive, LangGraph, or a LangGraph Postgres checkpointer.
+- Do not add an orchestration framework merely to wrap a simple model call.
+- A future change to this approach requires a demonstrated technical need, current compatibility/cost research, and explicit approval.
+
+### 32.4 Cost, quotas, and retrieval
+
+- Initial implementation must use verified strictly free recurring tiers. No paid fallback or hidden charge is permitted.
+- Quota exhaustion pauses AI actions and displays a clear notice; already-saved documents remain editable, versionable, and exportable.
+- Bound context, output, retries, task duration, and provider calls.
+- Use deterministic code for deterministic work and lightweight models for simple classification, titles, and summaries.
+- PostgreSQL full-text search is the initial retrieval approach.
+- pgvector and embeddings are deferred unless representative tests show full-text search is insufficient and the measured benefit justifies the extra complexity and cost.
+- Embeddings, if later approved, are derived indexes; source documents and approved project facts remain canonical.
+
+### 32.5 Current initial-release boundaries
+
+- The product has two studios: AI Video Studio and Film Studio.
+- Dramora prepares text, prompts, scripts, plans, and structured production documents.
+- Native image generation, native video generation, and media uploads are excluded from the initial text-first release.
+- Prompt cards copy complete prompt text for use in external generators. Copying a prompt does not imply that Dramora generated the image or video.
+- The initial user journey prioritizes project creation, conversation, structured workspace output, and prompt/document copying.
+- Screenplay writing, revision, and production-document workflows are part of Film Studio; the detailed workflow is defined by product requirements and the relevant implementation slice.
+
+### 32.6 Current document and editor implementation
+
+- Slice 1 uses Tiptap for editable documents, one-second autosave, version history, restore-as-new-version, and Markdown/TXT/JSON export.
+- Slice 2 adds a screenplay editor with Fountain import/export and explicit links between screenplay scenes and scene records.
+- PDF/DOCX import/export is deferred unless separately approved.
+- Version snapshots are created at meaningful milestones and AI changes, not on every keystroke. Retention is capped according to the approved policy.
+- Approved writing must never be silently replaced. Restore creates a new version rather than destructively rewriting history.
+
+### 32.7 Superseded material in earlier sections
+
+The following older material remains in the document as historical planning context but must not be treated as current implementation instruction:
+
+- Section 2: the LangGraph orchestration decision.
+- Section 5: LangGraph, Cloudflare Workflows, and Cloudflare Hyperdrive rows.
+- Section 7.2: LangGraph as the intended orchestration foundation.
+- Section 14.3: LangGraph runtime and reliability as a release requirement.
+- Section 15: the earlier phased implementation roadmap.
+- Section 18: the recommendation to use LangGraph and Cloudflare Workflows.
+- Sections 20–23: earlier approval gates, open decisions, and implementation status that assumed a fresh frontend build and blueprint approval before implementation.
+
+Those passages are superseded by `BUILD_NOW.md` and this Section 32. They must not be used to reintroduce the rejected services or to restart the frontend from scratch. Where useful, update the historical passages during later documentation consolidation; do not interpret them as active requirements.
+
+### 32.8 Implementation order
+
+Follow the slices in `BUILD_NOW.md`:
+
+1. Slice 1 — authentication, projects, conversations, messages, bounded AI streaming, documents, prompt cards, settings, quota/legal handling, and RLS.
+2. Slice 2 — screenplay and structured production data, transcription, durable multi-step tasks, and task controls.
+3. Slice 3 — production packs, continuity/impact, timeline, storage lifecycle, backup/restore drills, and security hardening.
+
+A slice is complete only when its real Supabase behavior, RLS evidence, tests, typecheck, and production build pass. Do not proceed to the next slice while required acceptance criteria remain unmet.
