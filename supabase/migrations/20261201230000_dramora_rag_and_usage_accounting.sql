@@ -1,4 +1,33 @@
 -- Dramora's multi-provider usage accounting and hybrid RAG foundation.
+-- Explicit, auditable consent before private content is sent to Google Free-tier APIs.
+create table if not exists public.dramora_ai_provider_consents (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  provider text not null check (provider in ('google_gemini')),
+  purpose text not null check (purpose in ('generation', 'embeddings')),
+  policy_version text not null,
+  consented_at timestamptz not null default now(),
+  withdrawn_at timestamptz,
+  primary key (user_id, provider, purpose, policy_version),
+  check (withdrawn_at is null or withdrawn_at >= consented_at)
+);
+
+alter table public.dramora_ai_provider_consents enable row level security;
+revoke all on table public.dramora_ai_provider_consents from public, anon;
+grant select, insert, update on table public.dramora_ai_provider_consents to authenticated;
+drop policy if exists dramora_ai_provider_consents_select_own on public.dramora_ai_provider_consents;
+create policy dramora_ai_provider_consents_select_own
+  on public.dramora_ai_provider_consents for select to authenticated
+  using (auth.uid() = user_id);
+drop policy if exists dramora_ai_provider_consents_insert_own on public.dramora_ai_provider_consents;
+create policy dramora_ai_provider_consents_insert_own
+  on public.dramora_ai_provider_consents for insert to authenticated
+  with check (auth.uid() = user_id and withdrawn_at is null);
+drop policy if exists dramora_ai_provider_consents_update_own on public.dramora_ai_provider_consents;
+create policy dramora_ai_provider_consents_update_own
+  on public.dramora_ai_provider_consents for update to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
 -- Provider budgets are configurable; provider quotas remain authoritative.
 create schema if not exists extensions;
 create extension if not exists vector with schema extensions;
