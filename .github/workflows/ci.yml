@@ -71,3 +71,25 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore: add Supabase migration and reproducible lockfile"
           git push origin "HEAD:${GH_HEAD_REF}"
+
+  validate-extracted-prototype:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'pull_request' }}
+    defaults:
+      run:
+        working-directory: prototype-source/current
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install prototype dependencies
+        run: npm install --no-audit --no-fund
+      - name: Lint extracted prototype
+        run: npm run lint
+      - name: Test extracted prototype
+        run: npm test
+      - name: Build extracted prototype
+        run: npm run build
