@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -35,6 +35,7 @@ import {
   type ImpactReport,
 } from '../../lib/workspaceLogic';
 import { formatNowTime, uid } from '../../lib/utils';
+import { getAdvancedFeatureFlags } from '../../lib/featureFlags';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
 import {
@@ -143,6 +144,19 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
   const [newProfileEntityId, setNewProfileEntityId] = useState(
     entities.find((e) => e.type === 'character')?.id ?? ''
   );
+  const [advancedToolsEnabled, setAdvancedToolsEnabled] = useState(() =>
+    Object.values(getAdvancedFeatureFlags()).some(Boolean)
+  );
+  useEffect(() => {
+    const syncAdvancedTools = () => {
+      const enabled = Object.values(getAdvancedFeatureFlags()).some(Boolean);
+      setAdvancedToolsEnabled(enabled);
+      if (!enabled) setSubTab('cards');
+    };
+    window.addEventListener('dramora:advanced-tools-changed', syncAdvancedTools);
+    return () => window.removeEventListener('dramora:advanced-tools-changed', syncAdvancedTools);
+  }, []);
+
   const [newStableTraits, setNewStableTraits] = useState('');
   const [newVariableTraits, setNewVariableTraits] = useState('');
 
@@ -160,10 +174,25 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
 
   const handleCopyPrompt = (card: ReferenceCard) => {
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(card.generalPrompt).catch(() => {});
+      const fullPrompt = [card.generalPrompt, card.negativePrompt ? `Negative prompt: ${card.negativePrompt}` : ''].filter(Boolean).join('\n\n');
+      navigator.clipboard.writeText(fullPrompt).catch(() => {});
     }
     setCopiedId(card.id);
     window.setTimeout(() => setCopiedId(null), 1500);
+  };
+
+  const handleCopyAllPrompts = async () => {
+    const content = visibleCards.map((card) =>
+      `## ${card.title} [${card.mediaKind} · ${card.aspectRatio}]\n\n${card.generalPrompt}${card.negativePrompt ? `\n\nNegative prompt: ${card.negativePrompt}` : ''}`
+    ).join('\n\n---\n\n');
+    if (!content) return;
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedId('all');
+      window.setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      setCopiedId(null);
+    }
   };
 
   const handleSaveNewCard = (e: React.FormEvent) => {
@@ -414,7 +443,7 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
                 id: 'profiles',
                 label: `Visual Identity Profiles (${profiles.length})`,
               },
-              { id: 'packs', label: `Reference Packs (${packs.length})` },
+              ...(advancedToolsEnabled ? [{ id: 'packs' as const, label: `Reference Packs (${packs.length})` }] : []),
             ] as const
           ).map((t) => (
             <button
@@ -433,6 +462,17 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {subTab === 'cards' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCopyAllPrompts}
+              disabled={visibleCards.length === 0}
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span>{copiedId === 'all' ? 'Copied all' : 'Copy all'}</span>
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"

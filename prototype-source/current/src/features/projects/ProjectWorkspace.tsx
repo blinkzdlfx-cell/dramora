@@ -38,6 +38,7 @@ import type {
   WorkspaceSurface,
 } from '../../types';
 import { getDerivedSceneCode } from '../../lib/ordering';
+import { getAdvancedFeatureFlags } from '../../lib/featureFlags';
 import { uid } from '../../lib/utils';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
@@ -169,12 +170,22 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
   onUpdateSettings,
 }) => {
   const [titleDraft, setTitleDraft] = useState(project.title);
+  const [advancedToolsEnabled, setAdvancedToolsEnabled] = useState(() =>
+    Object.values(getAdvancedFeatureFlags()).some(Boolean)
+  );
   const titleInputRef = useRef<HTMLInputElement>(null);
 
   // Beat composer state for Film Studio Overview
   const [newBeatAct, setNewBeatAct] = useState<StoryBeat['act']>('Act I');
   const [newBeatTitle, setNewBeatTitle] = useState('');
   const [newBeatRange, setNewBeatRange] = useState('p. 1–10');
+
+  useEffect(() => {
+    const syncAdvancedTools = () =>
+      setAdvancedToolsEnabled(Object.values(getAdvancedFeatureFlags()).some(Boolean));
+    window.addEventListener('dramora:advanced-tools-changed', syncAdvancedTools);
+    return () => window.removeEventListener('dramora:advanced-tools-changed', syncAdvancedTools);
+  }, []);
 
   useEffect(() => {
     setTitleDraft(project.title);
@@ -204,27 +215,25 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
     project.studio === 'ai_video'
       ? [
           { id: 'overview', label: 'Overview' },
-          { id: 'scenes', label: 'Scenes & Shots' },
-          { id: 'references', label: 'Visual References' },
+          { id: 'scenes', label: 'Scenes' },
+          { id: 'references', label: 'Prompts' },
           { id: 'documents', label: 'Documents' },
-          { id: 'entities', label: 'Bible & Entities' },
-          { id: 'timeline', label: 'Timeline' },
-          { id: 'relationship_map', label: 'Map' },
-          { id: 'platform_research', label: 'Platform Research' },
-          { id: 'project_settings', label: 'Settings' },
         ]
       : [
-          { id: 'overview', label: 'Overview & Story' },
+          { id: 'overview', label: 'Overview' },
           { id: 'screenplay', label: 'Screenplay' },
+          { id: 'references', label: 'Prompts' },
           { id: 'documents', label: 'Documents' },
-          { id: 'scenes', label: 'Scenes' },
-          { id: 'entities', label: 'Bible & Entities' },
-          { id: 'references', label: 'References' },
-          { id: 'timeline', label: 'Timeline' },
-          { id: 'relationship_map', label: 'Map' },
-          { id: 'production_prep', label: 'Production Prep' },
-          { id: 'project_settings', label: 'Settings' },
         ];
+  const advancedSurfaces: Array<{ id: WorkspaceSurface; label: string }> = [
+    { id: 'entities', label: 'Bible & Entities' },
+    { id: 'timeline', label: 'Timeline' },
+    { id: 'relationship_map', label: 'Relationship Map' },
+    ...(project.studio === 'ai_video'
+      ? [{ id: 'platform_research' as const, label: 'Platform Research' }]
+      : [{ id: 'production_prep' as const, label: 'Production Prep' }]),
+    { id: 'project_settings', label: 'Project Settings' },
+  ];
 
   return (
     <div className="flex min-h-full flex-col">
@@ -280,6 +289,15 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
 
             <button
               type="button"
+              onClick={() => onSelectSurface('project_settings')}
+              aria-label="Project settings"
+              title="Project settings"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#1B1C1E] text-[#C4C7C5] hover:bg-[#242629] hover:text-[#F1F3F4] transition-colors"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
               onClick={onOpenVersionHistory}
               className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-[#1B1C1E] px-3 text-xs text-[#C4C7C5] hover:bg-[#242629] hover:text-[#F1F3F4] transition-colors"
             >
@@ -310,7 +328,7 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => onSelectSurface(tab.id)}
-                className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                   active
                     ? 'bg-[#282A2C] text-[#F1F3F4]'
                     : 'text-[#9AA0A6] hover:bg-[#1E1F20] hover:text-[#E3E3E3]'
@@ -320,6 +338,31 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
               </button>
             );
           })}
+          {advancedToolsEnabled && <details className="relative shrink-0">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-4 py-2 text-sm text-[#9AA0A6] hover:bg-[#1E1F20]">
+              More
+            </summary>
+            <div className="absolute right-0 top-full z-30 mt-2 min-w-52 rounded-xl border border-white/10 bg-[#1B1C1E] p-2 shadow-xl">
+              {advancedSurfaces.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={(event) => {
+                    onSelectSurface(item.id);
+                    const details = event.currentTarget.closest('details');
+                    details?.removeAttribute('open');
+                  }}
+                  className={`flex min-h-11 w-full items-center rounded-lg px-3 py-2 text-left text-sm ${
+                    activeSurface === item.id
+                      ? 'bg-[#282A2C] text-[#F1F3F4]'
+                      : 'text-[#9AA0A6] hover:bg-[#242629] hover:text-[#E3E3E3]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </details>}
         </div>
       </header>
 

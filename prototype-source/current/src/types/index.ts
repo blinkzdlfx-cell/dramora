@@ -2,6 +2,16 @@ export type StudioType = 'ai_video' | 'film';
 
 export type AutonomyMode = 'Guided' | 'Balanced' | 'Autonomous';
 
+export type StoryStructureId =
+  | 'three_act'
+  | 'five_act'
+  | 'hero_journey'
+  | 'save_the_cat'
+  | 'nonlinear'
+  | 'in_medias_res'
+  | 'episodic'
+  | 'custom';
+
 export type AspectRatioPreset =
   | '16:9'
   | '9:16'
@@ -76,7 +86,10 @@ export interface ProjectSettings {
   duration?: string;
   language?: string;
   visualStyle?: string;
+  /** Production format (feature, short, series, episode), independent of narrative structure. */
   productionFormat?: string;
+  storyStructure?: StoryStructureId;
+  customStoryStructure?: string;
   recommendationDismissed?: boolean;
   recommendedAspectRatio?: AspectRatioPreset;
   recommendationReason?: string;
@@ -84,7 +97,8 @@ export interface ProjectSettings {
 
 export interface StoryBeat {
   id: string;
-  act: 'Act I' | 'Act II' | 'Act III';
+  /** Structure-specific part label, e.g. Act II, Sequence 4, Episode 2, or Part B. */
+  act: string;
   sequenceTitle?: string;
   title: string;
   pageRange: string;
@@ -206,6 +220,15 @@ export interface ArtifactLink {
   summary: string;
 }
 
+export interface ChatPromptCard {
+  cardId: string;
+  title: string;
+  mediaKind: 'IMAGE' | 'VIDEO';
+  aspectRatio: AspectRatioPreset;
+  preview: string;
+  promptText: string;
+}
+
 export interface ChatMessage {
   id: string;
   conversation_id: string;
@@ -222,6 +245,7 @@ export interface ChatMessage {
   artifactLinks?: ArtifactLink[];
   failureReport?: FailureReport;
   quotaReached?: boolean;
+  promptCard?: ChatPromptCard;
 }
 
 export type DocumentCategory =

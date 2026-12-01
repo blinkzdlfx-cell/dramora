@@ -505,3 +505,55 @@ Before changing the frontend or starting the UI portion of Slice 1:
 The current scaffold already contains Supabase Auth and project/conversation creation code, but the inspected dashboard still describes the chat composer and message streaming as future work. Do not count those capabilities as complete without verifying the corresponding source, database migrations, RLS policies, and tests.
 
 **Current status:** Documentation and product workflows are specified. Prototype adoption/extraction is the immediate prerequisite. Slice 1 implementation is not yet complete and must proceed as one verified vertical slice; do not start Slice 2 or Slice 3 in parallel.
+
+
+## 17. AI provider, resource-budget and context/RAG implementation
+
+This section supersedes the initial chat limits and the earlier decision to defer pgvector. It does not authorise paid usage.
+
+### Confirmed product decisions
+- Normal public registration with email verification; multiple registered users may use AI.
+- RLS and server-side checks isolate all user-owned data.
+- Cloudflare Workers AI / Gemma 4 26B A4B is the primary creative model.
+- Google Gemini 3.8 Flash is integrated as a secondary creative model. Gemini 4 Argon is not free and must not be used.
+- GroqCloud GPT-OSS 20B handles background conversation summaries, project-fact extraction, classification and title generation.
+- Google Gemini Embedding 2 (768 dimensions) supplies RAG embeddings. It is a separate embedding model/API from Gemini text generation.
+- Google Free-tier processing requires explicit user consent and a contextual disclosure because Google may use Free-tier content to improve its products.
+- No paid fallback, credits, subscription upgrade or automatic billing.
+
+### Resource governance
+- Remove the fixed 10 requests/user/day and 20 requests/global/day limits.
+- Use private, editable per-provider resource budgets, optional per-user daily resource budgets, and configurable per-user burst protection.
+- Initial Cloudflare budget: 9,000 Neurons/day with a 1,000-Neuron reserve against the published shared 10,000-Neuron Free allocation. Account usage remains authoritative.
+- Groq and Gemini budgets must be configured from the actual account dashboards; do not treat public base limits as guaranteed account entitlements.
+- Record token counts, Neurons, model, provider, task type, actual/estimated status and result. Reserve estimated usage before inference and reconcile afterward.
+- Provider exhaustion pauses the affected route. Only an independently verified, consent-compatible free provider may be selected instead.
+
+### Context and RAG
+- Replace fixed 16-message/32,000-character context truncation with a token-budgeted context composer.
+- Combine dynamically selected recent messages, versioned rolling conversation summaries, structured approved project memory and project-scoped relevant source retrieval.
+- Preserve original messages and source documents; summaries and embeddings are derived indexes.
+- Enable pgvector and PostgreSQL full-text search together. Use content-aware chunks, fixed 768-dimensional embeddings, owner/project scoping, RRF fusion, deduplication, relevance thresholds and a small bounded result set.
+- Never retrieve every document or all project history by default. No relevant match means no retrieval.
+- Background summarisation is threshold-triggered and incremental, not one summarisation request per message.
+
+### Required implementation sequence
+1. Apply and test the database migration for pgvector, knowledge chunks, private provider budgets, usage reservations/events and hybrid-search RPC.
+2. Implement server-side provider adapters and capability routing for Cloudflare, Gemini and Groq. Keep model IDs and quotas configurable.
+3. Implement provider consent capture/disclosure before sending any private content to Gemini Free.
+4. Implement token-aware context composition and retrieval with source provenance.
+5. Implement incremental summary/fact/title jobs with idempotency and versioning.
+6. Connect the workspace to the real backend and verify email confirmation, multi-user RLS isolation, quota reservation/reconciliation, provider errors, quota exhaustion, retrieval relevance and summary preservation.
+7. Configure secrets only after code, privacy disclosures and account-specific free quotas have been verified.
+
+### Acceptance criteria
+- Multiple verified users can register and use AI without seeing another user's data.
+- No arbitrary daily request-count ceiling remains.
+- A request is rejected before provider invocation if its configured resource budget cannot safely cover it.
+- Actual provider usage is stored where available; estimates are clearly marked.
+- Provider account quota exhaustion never causes paid usage.
+- Gemini Free is never sent private project content without recorded consent.
+- Old messages and approved project decisions remain intact after summarisation.
+- RAG results are scoped to the correct user/project, include provenance, and exclude irrelevant/low-confidence chunks.
+- A query can use lexical retrieval if embeddings are unavailable.
+- All tests, typecheck, lint and production build pass before merge. Production secrets and AI enablement remain a later, explicit setup step.

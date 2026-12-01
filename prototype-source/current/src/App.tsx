@@ -402,17 +402,14 @@ export default function App() {
       id: uid('msg'),
       conversation_id: convId,
       role: 'assistant',
-      content:
-        studio === 'ai_video'
-          ? 'Untitled AI Video Studio workspace ready. Name your project at the top, or tell me the subject, mood, and aspect ratio you want to explore.'
-          : 'Untitled Film Studio workspace ready. Name your project at the top, or start drafting your logline, story beats, or screenplay.',
+      content: 'What would you like to create first?',
       timestamp: formatNowTime(),
       status: 'complete',
       contextUsed: ['New workspace'],
       discoveryChips:
         studio === 'ai_video'
-          ? ['Propose first scene & shot breakdown', 'Create a 16:9 character sheet']
-          : ['Outline 3-act story beats', 'Prepare a scene blocking brief'],
+          ? ['Turn my idea into scenes', 'Write a video prompt', 'Make a character sheet']
+          : ['Develop my story idea', 'Draft a scene', 'Make a character profile'],
     };
 
     setProjects((prev) => [created, ...prev]);
@@ -432,6 +429,7 @@ export default function App() {
     setActiveProjectId(created.id);
     setActiveSurface('overview');
     setRoute('workspace');
+    setDramoraPresentation('open');
     recordActivity(created, 'Created new workspace');
   };
 
@@ -671,6 +669,21 @@ export default function App() {
                   deliveryChoice: simulated.deliveryChoice,
                   artifactLinks: simulated.artifactLinks,
                   failureReport: simulated.failureReport,
+                  promptCard: simulated.patch?.addReferenceCard
+                    ? {
+                        cardId: simulated.patch.addReferenceCard.id,
+                        title: simulated.patch.addReferenceCard.title,
+                        mediaKind: simulated.patch.addReferenceCard.mediaKind,
+                        aspectRatio: simulated.patch.addReferenceCard.aspectRatio,
+                        preview: simulated.patch.addReferenceCard.previewSummary,
+                        promptText: [
+                          simulated.patch.addReferenceCard.generalPrompt,
+                          simulated.patch.addReferenceCard.negativePrompt
+                            ? `Negative prompt: ${simulated.patch.addReferenceCard.negativePrompt}`
+                            : '',
+                        ].filter(Boolean).join('\n\n'),
+                      }
+                    : undefined,
                 }
               : m
           ),

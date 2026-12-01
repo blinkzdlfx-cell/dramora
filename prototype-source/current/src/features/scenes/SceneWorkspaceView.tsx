@@ -122,6 +122,24 @@ export const SceneWorkspaceView: React.FC<SceneWorkspaceViewProps> = ({
         : [],
     [segments, activeScene]
   );
+  const scenePromptCards = useMemo(
+    () => activeScene
+      ? cards.filter((card) => card.scene_id === activeScene.id || activeScene.reference_card_ids.includes(card.id))
+      : [],
+    [cards, activeScene]
+  );
+  const handleCopyScenePrompts = async () => {
+    const content = scenePromptCards.map((card) =>
+      `## ${card.title} [${card.mediaKind} · ${card.aspectRatio}]\n\n${card.generalPrompt}${card.negativePrompt ? `\n\nNegative prompt: ${card.negativePrompt}` : ''}`
+    ).join('\n\n---\n\n');
+    if (!content) return;
+    try {
+      await navigator.clipboard.writeText(content);
+      setLastAuditNote('Scene prompts copied to clipboard.');
+    } catch {
+      setLastAuditNote('Clipboard access is unavailable in this browser.');
+    }
+  };
 
   const sceneFindings = useMemo(
     () =>
@@ -821,6 +839,15 @@ export const SceneWorkspaceView: React.FC<SceneWorkspaceViewProps> = ({
                   <div className="flex items-center gap-2 text-xs font-medium text-[#F1F3F4]">
                     <ImageIcon className="h-3.5 w-3.5 text-[#A8C7FA]" />
                     <span>Linked Visual Reference Cards</span>
+                    <button
+                      type="button"
+                      onClick={handleCopyScenePrompts}
+                      disabled={scenePromptCards.length === 0}
+                      className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-[#A8C7FA] hover:bg-[#A8C7FA]/10 disabled:opacity-40"
+                    >
+                      <Copy className="h-4 w-4" />
+                      Copy all
+                    </button>
                   </div>
                   <div className="space-y-1.5">
                     {cards

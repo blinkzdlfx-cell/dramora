@@ -32,6 +32,7 @@ import type {
   WorkspaceSurface,
 } from '../../types';
 import { DramoraMark } from '../../components/DramoraMark';
+import { getAdvancedFeatureFlags } from '../../lib/featureFlags';
 import { ProfileMenu } from '../auth/ProfileMenu';
 
 interface SidebarProps {
@@ -79,6 +80,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenNewProject,
   onSignOut,
 }) => {
+  const [advancedToolsEnabled, setAdvancedToolsEnabled] = React.useState(() =>
+    Object.values(getAdvancedFeatureFlags()).some(Boolean)
+  );
+  React.useEffect(() => {
+    const syncAdvancedTools = () =>
+      setAdvancedToolsEnabled(Object.values(getAdvancedFeatureFlags()).some(Boolean));
+    window.addEventListener('dramora:advanced-tools-changed', syncAdvancedTools);
+    return () => window.removeEventListener('dramora:advanced-tools-changed', syncAdvancedTools);
+  }, []);
+
   const [editingConvId, setEditingConvId] = React.useState<string | null>(null);
   const [editingTitle, setEditingTitle] = React.useState('');
 
@@ -105,27 +116,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
     ? activeProject.studio === 'ai_video'
       ? [
           { id: 'overview', label: 'Overview', icon: Compass },
-          { id: 'scenes', label: 'Scenes & Shots', icon: Layers },
-          { id: 'references', label: 'Visual References', icon: ImageIcon },
+          { id: 'scenes', label: 'Scenes', icon: Layers },
+          { id: 'references', label: 'Prompts', icon: ImageIcon },
           { id: 'documents', label: 'Documents', icon: FileText },
-          { id: 'entities', label: 'Bible & Entities', icon: BookOpen },
-          { id: 'timeline', label: 'Timeline & Continuity', icon: CalendarClock },
-          { id: 'relationship_map', label: 'Relationship Map', icon: GitBranch },
-          { id: 'platform_research', label: 'Platform Research', icon: Sparkles },
-          { id: 'project_settings', label: 'Project Settings', icon: SlidersHorizontal },
         ]
       : [
-          { id: 'overview', label: 'Overview & Story', icon: Compass },
+          { id: 'overview', label: 'Overview', icon: Compass },
           { id: 'screenplay', label: 'Screenplay', icon: ScrollText },
+          { id: 'references', label: 'Prompts', icon: ImageIcon },
           { id: 'documents', label: 'Documents', icon: FileText },
-          { id: 'scenes', label: 'Scenes', icon: Layers },
-          { id: 'entities', label: 'Bible & Entities', icon: BookOpen },
-          { id: 'references', label: 'Visual References', icon: ImageIcon },
-          { id: 'timeline', label: 'Timeline & Continuity', icon: CalendarClock },
-          { id: 'relationship_map', label: 'Relationship Map', icon: GitBranch },
-          { id: 'production_prep', label: 'Production Prep', icon: Clapperboard },
-          { id: 'project_settings', label: 'Project Settings', icon: SlidersHorizontal },
         ]
+    : [];
+  const advancedSurfaces: Array<{
+    id: WorkspaceSurface;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = activeProject
+    ? [
+        { id: 'entities', label: 'Bible & Entities', icon: BookOpen },
+        { id: 'timeline', label: 'Timeline', icon: CalendarClock },
+        { id: 'relationship_map', label: 'Relationship Map', icon: GitBranch },
+        ...(activeProject.studio === 'ai_video'
+          ? [{ id: 'platform_research' as const, label: 'Platform Research', icon: Sparkles }]
+          : [{ id: 'production_prep' as const, label: 'Production Prep', icon: Clapperboard }]),
+        { id: 'project_settings', label: 'Project Settings', icon: SlidersHorizontal },
+      ]
     : [];
 
   const renderContent = (isMobileDrawer: boolean) => {
@@ -283,6 +298,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </button>
                     );
                   })}
+                  {advancedToolsEnabled && <details className="group">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm text-[#9AA0A6] hover:bg-[#202124]">
+                      More
+                    </summary>
+                    <div className="mt-1 space-y-0.5 pl-2">
+                      {advancedSurfaces.map((surf) => {
+                        const Icon = surf.icon;
+                        return (
+                          <button
+                            key={surf.id}
+                            type="button"
+                            onClick={() => {
+                              onSelectSurface(surf.id);
+                              if (isMobileDrawer) onCloseMobile();
+                            }}
+                            className={`flex min-h-11 w-full items-center gap-2.5 rounded-full px-3 text-left text-sm transition-colors ${
+                              activeSurface === surf.id
+                                ? 'bg-[#282A2C] text-[#F1F3F4] font-medium'
+                                : 'text-[#9AA0A6] hover:bg-[#202124] hover:text-[#E3E3E3]'
+                            }`}
+                          >
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span className="truncate">{surf.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </details>}
                   <button
                     type="button"
                     onClick={() => {
