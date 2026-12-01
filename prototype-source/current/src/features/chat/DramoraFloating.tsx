@@ -579,7 +579,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
               if (isUser) {
                 return (
                   <div key={msg.id} className="flex flex-col items-end space-y-1">
-                    <div className="max-w-[85%] rounded-2xl bg-[#282A2C] px-3.5 py-2.5 text-xs leading-relaxed text-[#F1F3F4]">
+                    <div className="max-w-[85%] rounded-2xl bg-[#282A2C] px-3.5 py-2.5 text-sm leading-relaxed text-[#F1F3F4]">
                       <p className="whitespace-pre-wrap">{msg.content}</p>
                     </div>
                   </div>
@@ -670,7 +670,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
                     )}
 
                     {/* Task Plan Card */}
-                    {msg.taskPlan && (
+                    {msg.taskPlan && !msg.assumptionsCard && !msg.approvalCard && (
                       <div className="rounded-xl border border-white/[0.08] bg-[#161719] p-3 space-y-2">
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="font-medium text-[#F1F3F4]">
@@ -707,7 +707,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
                     )}
 
                     {/* Assumptions Card (Conversational Discovery) */}
-                    {msg.assumptionsCard && (
+                    {msg.assumptionsCard && !msg.approvalCard && (
                       <div className="rounded-xl border border-[#A8C7FA]/25 bg-[#19202B] p-3 space-y-2">
                         <div className="flex items-center justify-between text-[11px]">
                           <span className="font-medium text-[#F1F3F4]">
