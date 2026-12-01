@@ -424,13 +424,14 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
         ]
       : studio === 'ai_video'
       ? [
-          'Prepare Shot & Veo 3 video prompt card',
-          'Add Scene breakdown proposal',
-          'Create environment look reference card',
+          'Write a video prompt',
+          'Turn my idea into scenes',
+          'Make a character sheet',
         ]
       : [
-          'Compile Director treatment document',
-          'Propose next scene blocking notes',
+          'Develop my story idea',
+          'Draft a scene',
+          'Make a character profile',
         ];
 
   return (
@@ -456,185 +457,90 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
             : 'rounded-2xl'
         }`}
       >
-        {/* Header */}
+        {/* Minimal conversation header */}
         <div
           onPointerDown={handlePanelPointerDown}
           onPointerMove={handlePanelPointerMove}
           onPointerUp={handlePanelPointerUp}
-          className={`flex items-center justify-between gap-2 border-b border-white/[0.06] px-4 py-3 ${
+          className={`flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2.5 ${
             !isMobile && !dockedRight ? 'cursor-grab active:cursor-grabbing' : ''
           }`}
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <DramoraMark size={18} className="text-[#E3E3E3] shrink-0" />
-            <h2 className="font-display text-sm font-semibold tracking-tight text-[#F1F3F4]">
-              DRAMORA
-            </h2>
-            <span className="truncate text-[11px] text-[#80868B]">
-              · {projectTitle}
-            </span>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            {renamingConv && activeConversation ? (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (convDraftTitle.trim()) {
+                    onRenameConversation(activeConversation.id, convDraftTitle.trim());
+                  }
+                  setRenamingConv(false);
+                }}
+                className="flex min-w-0 flex-1 items-center gap-1"
+              >
+                <input
+                  value={convDraftTitle}
+                  onChange={(event) => setConvDraftTitle(event.target.value)}
+                  aria-label="Conversation title"
+                  autoFocus
+                  className="min-w-0 flex-1 rounded-lg border border-[#A8C7FA]/50 bg-[#1E1F20] px-2 py-2 text-sm text-[#F1F3F4] focus:outline-none"
+                />
+                <button type="submit" aria-label="Save conversation title" className="flex h-11 w-11 items-center justify-center rounded-full text-[#81C995]">
+                  <Check className="h-4 w-4" />
+                </button>
+              </form>
+            ) : (
+              <>
+                <select
+                  value={activeConversation?.id ?? ''}
+                  onChange={(event) => onSelectConversation(event.target.value)}
+                  aria-label="Switch conversation"
+                  className="min-w-0 flex-1 appearance-none truncate bg-transparent py-2 text-sm font-medium text-[#F1F3F4] focus:outline-none"
+                >
+                  {conversations.map((conversation) => (
+                    <option key={conversation.id} value={conversation.id}>
+                      {conversation.title}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConvDraftTitle(activeConversation?.title ?? '');
+                    setRenamingConv(true);
+                  }}
+                  aria-label="Rename conversation"
+                  title="Rename conversation"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#9AA0A6] hover:bg-[#282A2C]"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+              </>
+            )}
           </div>
-
-          <div className="flex items-center gap-0.5 shrink-0">
-            <button
-              type="button"
-              onClick={onNewConversation}
-              title="New conversation"
-              aria-label="New conversation"
-              className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[#9AA0A6] hover:bg-[#282A2C] hover:text-[#F1F3F4]"
-            >
+          <div className="flex shrink-0 items-center gap-0.5">
+            <button type="button" onClick={onNewConversation} aria-label="New conversation" title="New conversation" className="flex h-11 w-11 items-center justify-center rounded-full text-[#9AA0A6] hover:bg-[#282A2C]">
               <Plus className="h-4 w-4" />
             </button>
-
             {!isMobile && (
-              <button
-                type="button"
-                onClick={() => setDockedRight((d) => !d)}
-                title={dockedRight ? 'Float window' : 'Dock to right side'}
-                aria-label={
-                  dockedRight ? 'Float Dramora window' : 'Dock Dramora to right'
-                }
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[#9AA0A6] hover:bg-[#282A2C] hover:text-[#F1F3F4]"
-              >
-                {dockedRight ? (
-                  <Maximize2 className="h-3.5 w-3.5" />
-                ) : (
-                  <Dock className="h-3.5 w-3.5" />
-                )}
-              </button>
+              <details className="relative">
+                <summary aria-label="More panel options" title="More options" className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-full text-[#9AA0A6] hover:bg-[#282A2C]">
+                  <Move className="h-4 w-4" />
+                </summary>
+                <div className="absolute right-0 top-full z-50 mt-1 min-w-40 rounded-xl border border-white/10 bg-[#202124] p-1 shadow-xl">
+                  <button type="button" onClick={() => setDockedRight((value) => !value)} className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-[#E3E3E3] hover:bg-white/5">
+                    {dockedRight ? 'Float panel' : 'Dock to right'}
+                  </button>
+                </div>
+              </details>
             )}
-
-            <button
-              type="button"
-              onClick={() => onChangePresentation('minimised')}
-              title="Minimise Dramora"
-              aria-label="Minimise Dramora"
-              className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[#9AA0A6] hover:bg-[#282A2C] hover:text-[#F1F3F4]"
-            >
+            <button type="button" onClick={() => onChangePresentation('minimised')} aria-label="Minimise Dramora" title="Minimise" className="flex h-11 w-11 items-center justify-center rounded-full text-[#9AA0A6] hover:bg-[#282A2C]">
               <Minimize2 className="h-4 w-4" />
             </button>
-
-            <button
-              type="button"
-              onClick={() => onChangePresentation('closed')}
-              title="Close Dramora"
-              aria-label="Close Dramora"
-              className="flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[#9AA0A6] hover:bg-[#282A2C] hover:text-[#F1F3F4]"
-            >
+            <button type="button" onClick={() => onChangePresentation('closed')} aria-label="Close Dramora" title="Close" className="flex h-11 w-11 items-center justify-center rounded-full text-[#9AA0A6] hover:bg-[#282A2C]">
               <X className="h-4 w-4" />
             </button>
           </div>
-        </div>
-
-        {/* Conversation Switcher + Autonomy Mode */}
-        <div className="space-y-1.5 border-b border-white/[0.06] bg-[#161719] px-3.5 py-2">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-1 min-w-0">
-              {renamingConv && activeConversation ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (convDraftTitle.trim()) {
-                      onRenameConversation(
-                        activeConversation.id,
-                        convDraftTitle.trim()
-                      );
-                    }
-                    setRenamingConv(false);
-                  }}
-                  className="flex items-center gap-1 flex-1"
-                >
-                  <input
-                    value={convDraftTitle}
-                    onChange={(e) => setConvDraftTitle(e.target.value)}
-                    aria-label="Rename conversation"
-                    autoFocus
-                    className="w-36 rounded-lg border border-[#A8C7FA]/50 bg-[#1E1F20] px-2 py-1 text-[11px] text-[#F1F3F4] focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    aria-label="Save conversation name"
-                    className="flex h-6 w-6 items-center justify-center rounded-full text-[#81C995] hover:bg-[#282A2C]"
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                  </button>
-                </form>
-              ) : (
-                <>
-                  <select
-                    value={activeConversation?.id ?? ''}
-                    onChange={(e) => onSelectConversation(e.target.value)}
-                    aria-label="Select conversation"
-                    className="w-full sm:max-w-[165px] truncate rounded-full border border-white/10 bg-[#1E1F20] px-2.5 py-1 text-[11px] font-medium text-[#C4C7C5] focus:border-[#A8C7FA] focus:outline-none"
-                  >
-                    {conversations.map((conv) => (
-                      <option key={conv.id} value={conv.id}>
-                        {conv.title}
-                      </option>
-                    ))}
-                  </select>
-                  {activeConversation && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setConvDraftTitle(activeConversation.title);
-                        setRenamingConv(true);
-                      }}
-                      title="Rename conversation"
-                      aria-label="Rename conversation"
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#80868B] hover:bg-[#282A2C] hover:text-[#E3E3E3]"
-                    >
-                      <Pencil className="h-3 w-3" />
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-
-            <div
-              className="inline-flex w-full sm:w-auto items-center justify-between sm:justify-start rounded-full border border-white/10 bg-[#1E1F20] p-0.5"
-              role="group"
-              aria-label="Autonomy mode"
-            >
-              {(['Guided', 'Balanced', 'Autonomous'] as AutonomyMode[]).map(
-                (mode) => {
-                  const active = autonomy === mode;
-                  return (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => {
-                        onChangeAutonomy(mode);
-                        setAutonomyNotice(true);
-                      }}
-                      className={`flex-1 sm:flex-initial rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                        active
-                          ? 'bg-[#2D2F31] text-[#F1F3F4]'
-                          : 'text-[#80868B] hover:text-[#E3E3E3]'
-                      }`}
-                    >
-                      {mode}
-                    </button>
-                  );
-                }
-              )}
-            </div>
-          </div>
-
-          {autonomyNotice && (
-            <div className="flex items-center justify-between gap-2 text-[10px] text-[#A8C7FA]">
-              <span>
-                Applies to new tasks; a running task keeps its approved scope.
-              </span>
-              <button
-                type="button"
-                onClick={() => setAutonomyNotice(false)}
-                className="text-[#80868B] hover:text-[#E3E3E3]"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Message Canvas */}
@@ -660,10 +566,6 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
                 <p className="font-display text-sm font-semibold text-[#F1F3F4]">
                   Dramora is ready for {projectTitle}
                 </p>
-                <p className="text-xs text-[#9AA0A6] leading-relaxed">
-                  Conversation history stays isolated per thread while reading
-                  shared project context ({contextChipLabel}).
-                </p>
               </div>
               <div className="divide-y divide-white/[0.06] border-t border-b border-white/[0.06]">
                 {quickChips.map((chip) => (
@@ -672,7 +574,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
                     type="button"
                     disabled={quotaReached}
                     onClick={() => runtime.sendMessage(chip, deliveryChoice)}
-                    className="flex w-full items-center justify-between py-2.5 px-1 text-left text-xs text-[#C4C7C5] hover:text-[#A8C7FA] disabled:opacity-40 transition-colors"
+                    className="flex min-h-11 w-full items-center justify-between py-2.5 px-2 text-left text-sm text-[#C4C7C5] hover:text-[#A8C7FA] disabled:opacity-40 transition-colors"
                   >
                     <span>{chip}</span>
                     <ArrowUpRight className="h-3.5 w-3.5 text-[#80868B]" />
@@ -721,7 +623,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
                       )}
                     </div>
 
-                    <p className="whitespace-pre-wrap text-xs leading-relaxed text-[#E3E3E3]">
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#E3E3E3]">
                       {msg.content}
                       {isStreamingThis && (
                         <span className="ml-1 inline-block h-3 w-1.5 align-middle bg-[#A8C7FA]" />
@@ -1142,7 +1044,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
 
           {!runtime.isRunning && (
             <div className="flex flex-wrap gap-1 px-1">
-              {quickChips.slice(0, 2).map((chip) => (
+              {quickChips.slice(0, 3).map((chip) => (
                 <button
                   key={chip}
                   type="button"
