@@ -4,6 +4,9 @@
 **Purpose:** Authoritative product and technical specification for implementation  
 **Repository:** `blinkzdlfx-cell/dramora`
 
+> **Current implementation authority (December 1, 2026):** Read `BUILD_NOW.md` first for implementation sequence, release scope, and acceptance criteria. This blueprint remains the broader product/technical reference, but its older recommendations are not all current. Where older sections conflict with `BUILD_NOW.md` or Section 32 below, follow `BUILD_NOW.md` for scope/sequence and Section 32 for corrected architecture. Earlier recommendations requiring LangGraph, Cloudflare Workflows, Cloudflare Hyperdrive, or a LangGraph Postgres checkpointer are superseded. The current frontend is to be adopted from the approved prototype, not rebuilt.
+
+
 ---
 
 ## 1. Executive summary
