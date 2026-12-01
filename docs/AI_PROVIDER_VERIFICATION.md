@@ -95,4 +95,4 @@ Changing embedding model or dimensions requires a controlled re-embedding operat
 - Supabase pgvector: https://supabase.com/docs/guides/database/extensions/pgvector
 - Supabase hybrid search: https://supabase.com/docs/guides/ai/hybrid-search
 
-**Status:** Provider/model selection and public documentation reviewed. The pgvector and metering migration has been added to the implementation branch but is not yet applied to the live database. Secrets, account-specific quotas, consent UI, provider adapters and end-to-end AI tests remain pending.
+**Status:** Provider/model selection and public documentation reviewed. The pgvector, provider-consent and metering migration has been added to the implementation branch. It passed a transactional dry-run against the connected Supabase database, including the rollback-only schema/usage-reservation assertions; no live schema changes were retained. The migration is not yet applied to the live database. Secrets, account-specific quotas, consent UI, provider adapters, embedding ingestion, background jobs and end-to-end AI tests remain pending.
