@@ -4,6 +4,7 @@ import {
   ArrowUp,
   ArrowUpRight,
   Check,
+  Copy,
   ChevronDown,
   ChevronRight,
   Dock,
@@ -111,6 +112,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
   onAssumptionsAction,
 }) => {
   const [composerText, setComposerText] = useState('');
+  const [copiedPromptIds, setCopiedPromptIds] = useState<Record<string, boolean>>({});
   const [deliveryChoice, setDeliveryChoice] = useState<DeliveryMode>(
     'Complete text response'
   );
@@ -629,6 +631,40 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
                         <span className="ml-1 inline-block h-3 w-1.5 align-middle bg-[#A8C7FA]" />
                       )}
                     </p>
+
+                    {msg.promptCard && !isStreamingThis && (
+                      <div className="rounded-xl border border-white/10 bg-[#161719] p-3 space-y-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="min-w-0 flex-1 text-sm font-semibold text-[#F1F3F4]">{msg.promptCard.title}</h3>
+                          <span className="rounded-full bg-[#242629] px-2.5 py-1 text-xs font-medium text-[#A8C7FA]">{msg.promptCard.mediaKind}</span>
+                          <span className="rounded-full bg-[#242629] px-2.5 py-1 text-xs text-[#C4C7C5]">{msg.promptCard.aspectRatio}</span>
+                        </div>
+                        <p className="text-sm leading-5 text-[#C4C7C5] line-clamp-3">{msg.promptCard.preview}</p>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(msg.promptCard!.promptText);
+                              setCopiedPromptIds((current) => ({ ...current, [msg.promptCard!.cardId]: true }));
+                              window.setTimeout(() => setCopiedPromptIds((current) => ({ ...current, [msg.promptCard!.cardId]: false })), 1800);
+                            } catch {
+                              setCopiedPromptIds((current) => ({ ...current, [msg.promptCard!.cardId]: false }));
+                            }
+                          }}
+                          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#E3E3E3] px-4 py-2 text-sm font-semibold text-[#131314] hover:bg-white"
+                        >
+                          {copiedPromptIds[msg.promptCard.cardId] ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                          {copiedPromptIds[msg.promptCard.cardId] ? 'Copied' : 'Copy prompt'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onNavigateSurface('references', msg.promptCard!.cardId)}
+                          className="min-h-11 text-sm font-medium text-[#A8C7FA] hover:underline"
+                        >
+                          Open in Prompts
+                        </button>
+                      </div>
+                    )}
 
                     {msg.status === 'interrupted' && (
                       <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#161719] px-3 py-2 text-[11px] text-[#C4C7C5]">
