@@ -1,0 +1,403 @@
+{
+  "archive": "prototype-inbox/dramora-dec-1-2026-1-58-08-am.zip",
+  "output_directory": "prototype-source/current",
+  "file_count": 79,
+  "total_uncompressed_bytes": 6794826,
+  "files": [
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/f1-dashboard.png",
+      "size_bytes": 134054,
+      "compressed_bytes": 134054
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/f1-mobile-dramora.png",
+      "size_bytes": 37689,
+      "compressed_bytes": 37689
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/f1-prompts-minimised.png",
+      "size_bytes": 124980,
+      "compressed_bytes": 124980
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/f1-workspace-dramora.png",
+      "size_bytes": 170110,
+      "compressed_bytes": 170110
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/media_1796075704539_0cda34ca.png",
+      "size_bytes": 183435,
+      "compressed_bytes": 183435
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/media_1796075727735_59b7fda9.jpg",
+      "size_bytes": 170288,
+      "compressed_bytes": 170288
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r2-dramora-minimised.png",
+      "size_bytes": 148596,
+      "compressed_bytes": 148596
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r2-dramora-open.png",
+      "size_bytes": 169293,
+      "compressed_bytes": 169293
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r2-mobile-dramora.png",
+      "size_bytes": 36744,
+      "compressed_bytes": 36744
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r2-version-compare.png",
+      "size_bytes": 109632,
+      "compressed_bytes": 109632
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r3-film-screenplay.png",
+      "size_bytes": 103042,
+      "compressed_bytes": 103042
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r3-mobile-fixed.png",
+      "size_bytes": 37859,
+      "compressed_bytes": 37859
+    },
+    {
+      "path": ".env.example",
+      "size_bytes": 231,
+      "compressed_bytes": 231
+    },
+    {
+      "path": ".gitignore",
+      "size_bytes": 73,
+      "compressed_bytes": 73
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 508,
+      "compressed_bytes": 508
+    },
+    {
+      "path": "index.html",
+      "size_bytes": 1430,
+      "compressed_bytes": 1430
+    },
+    {
+      "path": "metadata.json",
+      "size_bytes": 259,
+      "compressed_bytes": 259
+    },
+    {
+      "path": "package.json",
+      "size_bytes": 960,
+      "compressed_bytes": 960
+    },
+    {
+      "path": "src/App.tsx",
+      "size_bytes": 48193,
+      "compressed_bytes": 48193
+    },
+    {
+      "path": "src/assets/images/avatar_director_profile_1796075397010.jpg",
+      "size_bytes": 649041,
+      "compressed_bytes": 649041
+    },
+    {
+      "path": "src/assets/images/char_elena_vance_1796075397858.jpg",
+      "size_bytes": 714246,
+      "compressed_bytes": 714246
+    },
+    {
+      "path": "src/assets/images/char_marcus_kane_1796075398679.jpg",
+      "size_bytes": 702924,
+      "compressed_bytes": 702924
+    },
+    {
+      "path": "src/assets/images/ref_brutalist_desert_monolith_1796075397333.jpg",
+      "size_bytes": 774688,
+      "compressed_bytes": 774688
+    },
+    {
+      "path": "src/assets/images/ref_noir_rain_street_1796075397273.jpg",
+      "size_bytes": 931518,
+      "compressed_bytes": 931518
+    },
+    {
+      "path": "src/components/AutosaveStatusBadge.tsx",
+      "size_bytes": 2388,
+      "compressed_bytes": 2388
+    },
+    {
+      "path": "src/components/DiffReviewModal.tsx",
+      "size_bytes": 3504,
+      "compressed_bytes": 3504
+    },
+    {
+      "path": "src/components/DramoraMark.tsx",
+      "size_bytes": 763,
+      "compressed_bytes": 763
+    },
+    {
+      "path": "src/components/ui/badge.tsx",
+      "size_bytes": 913,
+      "compressed_bytes": 913
+    },
+    {
+      "path": "src/components/ui/button.tsx",
+      "size_bytes": 1568,
+      "compressed_bytes": 1568
+    },
+    {
+      "path": "src/components/ui/card.tsx",
+      "size_bytes": 1231,
+      "compressed_bytes": 1231
+    },
+    {
+      "path": "src/components/ui/dialog.tsx",
+      "size_bytes": 2314,
+      "compressed_bytes": 2314
+    },
+    {
+      "path": "src/components/ui/dropdown-menu.tsx",
+      "size_bytes": 2859,
+      "compressed_bytes": 2859
+    },
+    {
+      "path": "src/components/ui/input.tsx",
+      "size_bytes": 512,
+      "compressed_bytes": 512
+    },
+    {
+      "path": "src/components/ui/select.tsx",
+      "size_bytes": 526,
+      "compressed_bytes": 526
+    },
+    {
+      "path": "src/components/ui/sheet.tsx",
+      "size_bytes": 1666,
+      "compressed_bytes": 1666
+    },
+    {
+      "path": "src/components/ui/tabs.tsx",
+      "size_bytes": 1531,
+      "compressed_bytes": 1531
+    },
+    {
+      "path": "src/components/ui/textarea.tsx",
+      "size_bytes": 533,
+      "compressed_bytes": 533
+    },
+    {
+      "path": "src/components/ui/tooltip.tsx",
+      "size_bytes": 388,
+      "compressed_bytes": 388
+    },
+    {
+      "path": "src/features/auth/AuthViews.tsx",
+      "size_bytes": 11360,
+      "compressed_bytes": 11360
+    },
+    {
+      "path": "src/features/auth/ProfileMenu.tsx",
+      "size_bytes": 3745,
+      "compressed_bytes": 3745
+    },
+    {
+      "path": "src/features/chat/DramoraFloating.tsx",
+      "size_bytes": 46991,
+      "compressed_bytes": 46991
+    },
+    {
+      "path": "src/features/chat/chatRuntime.ts",
+      "size_bytes": 19486,
+      "compressed_bytes": 19486
+    },
+    {
+      "path": "src/features/landing/LandingPage.tsx",
+      "size_bytes": 6589,
+      "compressed_bytes": 6589
+    },
+    {
+      "path": "src/features/projects/DashboardView.tsx",
+      "size_bytes": 11939,
+      "compressed_bytes": 11939
+    },
+    {
+      "path": "src/features/projects/NewProjectDialog.tsx",
+      "size_bytes": 2935,
+      "compressed_bytes": 2935
+    },
+    {
+      "path": "src/features/projects/ProjectSettingsPanel.tsx",
+      "size_bytes": 8774,
+      "compressed_bytes": 8774
+    },
+    {
+      "path": "src/features/projects/ProjectsView.tsx",
+      "size_bytes": 7046,
+      "compressed_bytes": 7046
+    },
+    {
+      "path": "src/features/projects/Sidebar.tsx",
+      "size_bytes": 20038,
+      "compressed_bytes": 20038
+    },
+    {
+      "path": "src/features/projects/VersionHistoryDrawer.tsx",
+      "size_bytes": 15559,
+      "compressed_bytes": 15559
+    },
+    {
+      "path": "src/index.css",
+      "size_bytes": 1099,
+      "compressed_bytes": 1099
+    },
+    {
+      "path": "src/lib/diff.ts",
+      "size_bytes": 1405,
+      "compressed_bytes": 1405
+    },
+    {
+      "path": "src/lib/fountain.ts",
+      "size_bytes": 9180,
+      "compressed_bytes": 9180
+    },
+    {
+      "path": "src/lib/mockService.ts",
+      "size_bytes": 62698,
+      "compressed_bytes": 62698
+    },
+    {
+      "path": "src/lib/ordering.ts",
+      "size_bytes": 1646,
+      "compressed_bytes": 1646
+    },
+    {
+      "path": "src/lib/utils-types.ts",
+      "size_bytes": 150,
+      "compressed_bytes": 150
+    },
+    {
+      "path": "src/lib/utils.ts",
+      "size_bytes": 1140,
+      "compressed_bytes": 1140
+    },
+    {
+      "path": "src/lib/workspaceLogic.test.ts",
+      "size_bytes": 8091,
+      "compressed_bytes": 8091
+    },
+    {
+      "path": "src/lib/workspaceLogic.ts",
+      "size_bytes": 6308,
+      "compressed_bytes": 6308
+    },
+    {
+      "path": "src/lib/zipExport.ts",
+      "size_bytes": 3789,
+      "compressed_bytes": 3789
+    },
+    {
+      "path": "src/main.tsx",
+      "size_bytes": 159,
+      "compressed_bytes": 159
+    },
+    {
+      "path": "src/types/index.ts",
+      "size_bytes": 11189,
+      "compressed_bytes": 11189
+    },
+    {
+      "path": "tsconfig.json",
+      "size_bytes": 561,
+      "compressed_bytes": 561
+    },
+    {
+      "path": "src/features/documents/DocumentEditorView.tsx",
+      "size_bytes": 30491,
+      "compressed_bytes": 30491
+    },
+    {
+      "path": "src/features/screenplay/ScreenplayEditorView.tsx",
+      "size_bytes": 22851,
+      "compressed_bytes": 22851
+    },
+    {
+      "path": "bun.lock",
+      "size_bytes": 130017,
+      "compressed_bytes": 130017
+    },
+    {
+      "path": "src/features/references/ReferencesView.tsx",
+      "size_bytes": 51520,
+      "compressed_bytes": 51520
+    },
+    {
+      "path": "src/features/entities/BibleEntitiesView.tsx",
+      "size_bytes": 19492,
+      "compressed_bytes": 19492
+    },
+    {
+      "path": "src/features/scenes/SceneWorkspaceView.tsx",
+      "size_bytes": 43658,
+      "compressed_bytes": 43658
+    },
+    {
+      "path": "src/features/relationship-map/RelationshipMapView.tsx",
+      "size_bytes": 23510,
+      "compressed_bytes": 23510
+    },
+    {
+      "path": "src/features/projects/ProjectWorkspace.tsx",
+      "size_bytes": 46811,
+      "compressed_bytes": 46811
+    },
+    {
+      "path": "src/features/settings/SettingsView.tsx",
+      "size_bytes": 14187,
+      "compressed_bytes": 14187
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r1-landing.png",
+      "size_bytes": 89680,
+      "compressed_bytes": 89680
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r1-dashboard.png",
+      "size_bytes": 132941,
+      "compressed_bytes": 132941
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r1-workspace-dramora.png",
+      "size_bytes": 162166,
+      "compressed_bytes": 162166
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r1-screenplay.png",
+      "size_bytes": 157396,
+      "compressed_bytes": 157396
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r1-mobile.png",
+      "size_bytes": 56383,
+      "compressed_bytes": 56383
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r2-references.png",
+      "size_bytes": 121811,
+      "compressed_bytes": 121811
+    },
+    {
+      "path": ".aistudio/artifacts/brain/b438d451-4ead-4a6e-8e1c-f6b572eb1366/.tempmediaStorage/r2-quota.png",
+      "size_bytes": 158070,
+      "compressed_bytes": 158070
+    },
+    {
+      "path": "vite.config.ts",
+      "size_bytes": 1476,
+      "compressed_bytes": 1476
+    }
+  ]
+}
