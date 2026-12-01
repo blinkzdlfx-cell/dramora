@@ -1,38 +1,78 @@
 name: Extract prototype ZIP
 
 on:
+  push:
+    paths:
+      - ".github/workflows/extract-zip.yml"
+      - "prototype-inbox/*.zip"
   workflow_dispatch:
     inputs:
       zip_path:
-        description: Repository path to the ZIP file (for example uploads/latest.zip)
+        description: Repository path to the ZIP file
         required: true
-        default: uploads/latest.zip
+        default: prototype-inbox/dramora-dec-1-2026-1-58-08-am.zip
         type: string
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: dramora-prototype-extraction
+  cancel-in-progress: false
 
 jobs:
   extract:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Extract ZIP safely
+      - name: Select ZIP path
+        id: source
+        env:
+          INPUT_ZIP_PATH: ${{ github.event.inputs.zip_path }}
         run: |
-          python scripts/extract_zip.py "${{ inputs.zip_path }}" --output extracted/prototype
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            ZIP_PATH="$INPUT_ZIP_PATH"
+          else
+            ZIP_PATH="prototype-inbox/dramora-dec-1-2026-1-58-08-am.zip"
+          fi
+          if [ ! -f "$ZIP_PATH" ]; then
+            echo "::error::ZIP file not found: $ZIP_PATH"
+            exit 1
+          fi
+          echo "zip_path=$ZIP_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Extract ZIP safely
+        env:
+          ZIP_PATH: ${{ steps.source.outputs.zip_path }}
+        run: |
+          python scripts/extract_zip.py "$ZIP_PATH" --output prototype-source/current
+
+      - name: Persist extracted source in repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prototype-source/current
+          if git diff --cached --quiet; then
+            echo "No extracted-source changes to commit."
+          else
+            git commit -m "chore: persist extracted Dramora prototype source"
+            git push
+          fi
 
       - name: Upload extracted project and inventory
         uses: actions/upload-artifact@v4
         with:
           name: dramora-prototype-extracted
-          path: extracted/prototype/
+          path: prototype-source/current/
           if-no-files-found: error
           retention-days: 14
