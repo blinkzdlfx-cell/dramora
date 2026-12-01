@@ -3074,3 +3074,62 @@ Both studios share Dramora conversations, project ownership, document/version in
 ### 34.5 Revision and continuity
 
 Users may revise a brief, script, scene, shot, reference, or prompt. Target the selected artifact, preserve the previous state until acceptance, and checkpoint significant accepted changes. Changes to continuity-defining facts must identify affected artifacts and require approval before broad updates.
+
+
+## 32.10 Multi-user access and configurable AI resource governance — December 1, 2026
+
+### Authentication and access
+- Dramora supports normal public registration and multiple verified user accounts during testing; AI access is not restricted to the project owner.
+- Require email confirmation before a new account can use the workspace or AI features.
+- Every user's projects, conversations, messages, documents, memory and usage history remain private through RLS and server-side ownership checks.
+- A provider credential belongs to the Dramora deployment, not an individual end user. Therefore all registered users share the deployment's provider allocations.
+- Per-user fairness controls are configurable and resource-based. Do not use arbitrary daily request-count ceilings as the primary quota system.
+- Retain a configurable per-user requests-per-minute burst guard to protect against accidental loops and abuse. Do not impose a fixed global daily request count.
+
+### Provider responsibilities
+- **Cloudflare Workers AI / Gemma 4 26B A4B:** primary creative-generation provider.
+- **Google Gemini 3.8 Flash:** secondary creative-generation provider and approved alternative route when selected by the provider router. Gemini 4 Argon is not a free-tier model and is excluded under the no-paid-use rule.
+- **GroqCloud / GPT-OSS 20B:** lightweight background operations: conversation summarisation, project-fact extraction, classification and conversation/project title generation. Groq is the provider name (not Grok).
+- **Google Gemini Embedding 2:** embedding generation for RAG, output dimension 768. This is a separate embedding endpoint/model, not the Gemini text-generation model. One generation request does not simultaneously produce a reusable vector embedding.
+- Provider/model assignments are capability groups, not one model per task. Deterministic work stays in application code.
+
+### Free-tier and privacy gates
+- Cloudflare Workers AI Free publishes 10,000 Neurons/day shared across applicable account workloads. Initial Dramora application budget: 9,000 Neurons/day, retaining a 1,000-Neuron safety reserve. This is a configurable application ceiling, not a guarantee of account availability.
+- Groq's published base free limits for GPT-OSS 20B are 30 RPM, 1,000 RPD, 8,000 TPM and 200,000 TPD; limits apply at organisation level and the actual account dashboard is authoritative.
+- Gemini free model eligibility and quotas vary by model/project/account. Do not invent a Gemini daily token budget. Enable the provider only after recording the exact account limits from AI Studio.
+- Gemini 3.8 Flash and Gemini Embedding 2 are listed with free-tier access in current Google pricing documentation. Google states that Free-tier content may be used to improve Google products. Before sending private screenplay, project, document or conversation content to Google Free endpoints, obtain explicit, recorded user consent and show a contextual disclosure. If consent is absent, route to an already approved provider or pause the task; never silently send the content.
+- Gemini 4 Argon is not available on the Free tier. Do not configure it as a free fallback.
+- Never activate a paid tier, payment-backed credits, paid fallback or automatic billing. Provider exhaustion must pause that provider route. A different provider may be used only if its free eligibility, privacy consent and remaining budget are all independently satisfied.
+
+### Usage accounting and routing
+- Remove the previous fixed limits of 10 requests/user/day and 20 requests/global/day.
+- Maintain editable per-provider budgets and optional per-user daily budgets in private server-controlled configuration.
+- Record provider, model, task type, input/output/total tokens, Neurons where applicable, actual-versus-estimated usage, status and timestamp. Never store prompts or private creative content in usage telemetry.
+- Reserve a conservative estimate before provider invocation, reconcile with provider usage metadata after completion, and retain the estimate when actual usage is unavailable. Release a reservation only when the provider call is confirmed not to have started.
+- Enforce the provider's real daily/token/request limits and a configurable safety reserve. Rate-limit headers and account dashboards take precedence over published example values.
+- No daily request count is used as the primary resource budget. A configurable per-user burst limit remains.
+- Automatic provider selection must be capability-aware and must not retry a request on another provider after a quota/billing/privacy denial unless the user-approved free alternative is eligible.
+
+## 32.11 Context lifecycle and hybrid RAG — December 1, 2026
+
+### Context layers
+1. **Recent conversation:** dynamically select the most recent relevant messages under a token budget; do not use a fixed 16-message rule.
+2. **Conversation summary:** maintain versioned rolling summaries of older conversation turns. Summarise incrementally only when a meaningful token/message threshold is reached, not after every message.
+3. **Structured project memory:** store approved canon and durable facts (characters, relationships, story structure, setting, approved decisions and production constraints) separately from conversational summaries. AI suggestions do not become canon without acceptance.
+4. **Relevant source retrieval:** retrieve only project-scoped chunks relevant to the current task, then include source IDs/version/provenance. Never submit all project history or all documents by default.
+5. **Original history:** retain original messages and approved source documents according to the data-retention policy. Summaries and embeddings are derived indexes, never replacements for original work.
+
+### Hybrid RAG
+- Enable Supabase PostgreSQL pgvector and combine semantic vector search with PostgreSQL full-text search.
+- Use Gemini Embedding 2 with a fixed 768-dimensional output for the first embedding space, subject to the Google Free-tier privacy-consent gate. The embedding model is distinct from Gemini 3.8 Flash generation.
+- Use content-aware chunks: screenplay scene/sequence boundaries, document headings/sections, character/entity profiles, approved project-memory records, conversation-summary sections and prompt/reference records.
+- Each chunk records owner, project, source type/ID/version, chunk index, content hash, embedding provider/model and metadata.
+- Query retrieval is scoped to the authenticated owner and active project. Combine lexical and semantic candidates using Reciprocal Rank Fusion (or a benchmarked equivalent), deduplicate by source, and return a small bounded set of high-relevance chunks.
+- Apply relevance thresholds and task-specific filters. If no useful results meet the threshold, return no retrieved context rather than filling the prompt with weak matches.
+- Preserve provenance and exclude superseded/unapproved versions unless the task explicitly requests history.
+- Embeddings are regenerable derived data. Changing the embedding model or dimensions requires a controlled re-embedding migration; never compare vectors from different embedding spaces.
+- If embedding quota is unavailable, retain keyword/full-text retrieval and defer semantic indexing. If a provider is unavailable, do not create duplicate or low-quality summaries as a fallback.
+- Evaluate retrieval against representative Dramora queries (scene revision, character continuity, approved decision lookup, prompt reuse and cross-conversation project recall) before declaring RAG complete. Measure precision, recall, irrelevant-chunk rate, latency and token reduction.
+
+### Implementation boundary
+The first migration creates the pgvector/knowledge-chunk schema, private provider budgets, usage reservations/events and a project-scoped hybrid-search RPC. It does not by itself complete embedding ingestion, summary jobs, provider routing, consent UI or end-to-end RAG. Those require Edge Function integration, user-facing disclosure/settings and tests before AI is enabled.
