@@ -23,6 +23,12 @@ begin
     raise exception 'knowledge chunks must not be exposed to browser roles';
   end if;
   if not exists (
+    select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relname = 'dramora_ai_provider_consents' and c.relrowsecurity
+  ) then
+    raise exception 'Google provider consent table must have RLS enabled';
+  end if;
+  if not exists (
     select 1 from private.dramora_ai_provider_budgets
     where provider = 'cloudflare_workers_ai'
       and daily_budget_units = 10000 and safety_reserve_units = 1000 and enabled
