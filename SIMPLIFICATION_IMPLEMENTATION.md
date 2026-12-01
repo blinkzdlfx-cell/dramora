@@ -129,7 +129,7 @@ The pre-credential protection pass has now been applied to the branch and live S
 
 ### Live verification results
 
-- Supabase migration `dramora_ai_usage_limits` applied successfully.
+- Supabase migrations `dramora_ai_usage_limits` and `tighten_dramora_ai_daily_limits` applied successfully; local migration filenames match the recorded remote versions.
 - The quota function was exercised transactionally with disposable user IDs: five calls were allowed and the sixth was rejected; the tenth daily request was allowed and the eleventh was rejected; a full global daily bucket rejected another user. The test transaction was rolled back, leaving no test counters behind.
 - Live privilege checks returned: `anon execute=false`, `authenticated execute=false`, `service_role execute=true`; private schema usage is denied to `anon` and `authenticated`.
 - Live RLS policy inspection confirms user-owned project/conversation/message policies are scoped to `auth.uid() = owner_id`; authenticated message inserts are restricted to `role = 'user'`. Authenticated users have no message update/delete grants; assistant replies are server-written.
