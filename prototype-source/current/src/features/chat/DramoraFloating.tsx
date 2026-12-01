@@ -1034,30 +1034,17 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Composer + Context Chip + Delivery Selector + Contextual Notices */}
+        {/* Composer + Context Chip + Contextual Notices */}
         <form onSubmit={handleSubmit} className="p-3 pt-1.5 space-y-2 border-t border-white/[0.06]">
-          {/* Context Chip & Delivery Choice */}
+          {/* Context chip: delivery defaults to Dramora's judgment. */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <span
               title={`Context: ${contextChipLabel}`}
-              className="inline-flex items-center gap-1 rounded-full bg-[#242629] px-2.5 py-0.5 text-[10px] text-[#C4C7C5] max-w-[215px]"
+              className="inline-flex min-h-11 max-w-[215px] items-center gap-1 rounded-full bg-[#242629] px-3 py-2 text-sm text-[#C4C7C5]"
             >
               <span className="truncate">Context: {contextChipLabel}</span>
             </span>
-            <select
-              value={deliveryChoice}
-              onChange={(e) =>
-                setDeliveryChoice(e.target.value as DeliveryMode)
-              }
-              aria-label="Delivery preference"
-              className="rounded-full border border-white/10 bg-[#161719] px-2 py-0.5 text-[10px] text-[#9AA0A6] focus:border-[#A8C7FA] focus:outline-none"
-            >
-              {DELIVERY_MODES.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
+
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-[#242528] p-2.5 focus-within:border-[#A8C7FA]/50 transition-colors">
@@ -1091,7 +1078,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
                   : 'Ask Dramora...'
               }
               aria-label="Message Dramora"
-              className="w-full resize-none bg-transparent px-1.5 py-1 text-xs text-[#F1F3F4] placeholder-[#80868B] focus:outline-none disabled:opacity-50"
+              className="w-full resize-none bg-transparent px-1.5 py-1 text-sm text-[#F1F3F4] placeholder-[#80868B] focus:outline-none disabled:opacity-50"
             />
 
             <div className="mt-1 flex items-center justify-between gap-2">
