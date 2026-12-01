@@ -483,3 +483,25 @@ Keep overlapping concepts linked rather than duplicating inconsistent records. F
 
 Detailed workflow: `docs/AI_VIDEO_STUDIO_WORKFLOW.md`.
 
+
+
+## 16. Repository readiness and implementation kickoff
+
+**Repository inspection date:** December 1, 2026.
+
+The current repository contains a small React/Vite application scaffold with Supabase authentication and project/conversation service code. It is not yet the approved full Google AI Studio prototype that this plan says to preserve.
+
+A prototype ZIP is committed at:
+`src/features/dramora-nov-30-2026-11-09-21-pm.zip`
+
+Before changing the frontend or starting the UI portion of Slice 1:
+1. Run the manual **Extract prototype ZIP** GitHub Actions workflow with that exact `zip_path`.
+2. Inspect the extracted inventory and source tree.
+3. Compare its package/build configuration and existing components with the repository.
+4. Prepare a recoverable backup of the current frontend.
+5. Adopt the prototype while preserving repository-level Supabase, GitHub Actions, environment, and Cloudflare Workers deployment configuration.
+6. Run the baseline typecheck/build and resolve integration issues before backend wiring.
+
+The current scaffold already contains Supabase Auth and project/conversation creation code, but the inspected dashboard still describes the chat composer and message streaming as future work. Do not count those capabilities as complete without verifying the corresponding source, database migrations, RLS policies, and tests.
+
+**Current status:** Documentation and product workflows are specified. Prototype adoption/extraction is the immediate prerequisite. Slice 1 implementation is not yet complete and must proceed as one verified vertical slice; do not start Slice 2 or Slice 3 in parallel.
