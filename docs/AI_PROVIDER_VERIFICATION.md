@@ -1,70 +1,98 @@
-# AI provider verification — Release 1
+# AI provider verification and routing
 
 **Reviewed:** 2026-12-01  
-**Authority:** `BUILD_NOW.md` controls implementation order and release scope. `DRAMORA_TECHNICAL_BLUEPRINT.md` Section 32 is the current architecture reference. This note records technical findings, not blanket approval to enable every candidate.
+**Scope:** Free recurring API access only. Account-specific limits must be verified in each provider console before enablement.
 
-## Confirmed architecture
+## Decisions
 
-- Approved providers are Cloudflare Workers AI, Google Gemini API, and GroqCloud.
-- OpenRouter is explicitly excluded.
-- Strict free recurring use only. No paid upgrade, prepaid credits, trial credits, hidden charge, or automatic paid fallback.
-- Model/provider availability and free eligibility must be checked against current official docs and the actual account console before production enablement.
-- Ordinary chat uses a bounded server-side model call. Normal responses use SSE.
-- Provider secrets stay in Supabase Edge Function secrets; never in Vite/browser variables.
-- A quota/capacity error pauses the AI action. It must not trigger an unapproved or paid route.
+- **Cloudflare Workers AI / Gemma 4 26B A4B:** primary creative-generation provider.
+- **Google Gemini 3.8 Flash:** secondary creative-generation provider.
+- **GroqCloud / GPT-OSS 20B:** background summaries, project-fact extraction, classification and title generation.
+- **Google Gemini Embedding 2:** RAG embeddings at 768 dimensions. This is a distinct embedding endpoint/model, not the Gemini text-generation model.
+- **Gemini 4 Argon:** excluded. It is not available on the Gemini API Free tier.
+- OpenRouter remains excluded.
 
-## Verified candidates
+All providers are integrated as capability groups, but each provider remains disabled until its secret, account-specific quota and privacy gates are verified. There is no paid fallback, prepaid credit, hidden charge or automatic billing.
 
-### Main text model — Cloudflare Workers AI
+## Cloudflare — primary creative model
 
-Candidate: `@cf/google/gemma-4-26b-a4b-it`
+Model: `@cf/google/gemma-4-26b-a4b-it`
 
-Official documentation currently lists:
-- 256,000-token context window.
-- Streaming chat-completions support through Cloudflare's OpenAI-compatible REST endpoint.
-- Function calling, reasoning and vision capability.
-- Zero data retention.
-- Cloudflare's Workers AI Free plan allocation is 10,000 Neurons per day, shared across applicable Workers AI workloads. Usage beyond that allocation requires the Workers Paid plan and is billed. Some models require paid billing; Gemma 4 26B A4B is explicitly listed among models available on Workers Free.
+Cloudflare's Workers AI Free plan publishes 10,000 Neurons/day shared across applicable Workers AI workloads, resetting at 00:00 UTC. Dramora's initial application budget is 9,000 Neurons/day with a 1,000-Neuron safety reserve. This is not a guarantee that the full amount is available to Dramora if other workloads use the account.
 
-**Enablement gate:** verify the actual Cloudflare account is on Workers Free, has not enabled a paid plan/prepaid credits, and the model can be called without billing. The runtime must fail closed when the free-tier confirmation flag is absent. Never upgrade or purchase credits automatically.
+The model is listed among Workers Free models. The account owner must still verify the actual plan, billing state, model availability and current usage dashboard.
 
-### Speech-to-text — Cloudflare Workers AI
+Usage must be tracked in Neurons where provider data permits. If the provider does not return actual usage for a streamed response, store a conservative estimate and mark it as estimated.
 
-Candidate: `@cf/openai/whisper-large-v3-turbo`
+## Google Gemini — secondary creative model and embedding service
 
-Official model documentation lists transcription and translation tasks, zero data retention, and 46.63 Neurons per audio minute. At the 10,000-Neuron daily free allocation, the theoretical ceiling is about 214 audio minutes/day if no other Workers AI workload consumes Neurons. This is a shared ceiling, not a guaranteed allowance.
+### Text generation
+Candidate: `gemini-3.8-flash`
 
-This is the preferred initial transcription candidate over Groq until the free-tier requirement is independently demonstrated for the user's Groq account. The UI should cap audio size/duration and handle quota exhaustion without paid fallback.
+The current Gemini API pricing page lists Gemini 3.8 Flash with free input/output access. Free-tier limits are model-, project- and account-dependent. Read the exact quota from Google AI Studio before enabling it.
 
-### Gemini API — approved provider, not enabled by this first adapter
+Gemini 4 Argon (`gemini-4-argon`) is not available on the Free tier and must not be configured as an alternative.
 
-Google's current pricing documentation shows free access only to selected models and states that content submitted on the Free tier may be used to improve Google's products. Paid tiers have different data handling and billing.
+### Embeddings
+Candidate: `gemini-embedding-2`
 
-Because Dramora processes private stories, screenplays and project documents, do not route user project content to Gemini Free by default. Reassess only after the privacy disclosure/consent and model-specific free limits have been reviewed. No Gemini fallback is enabled by this implementation.
+The current Google pricing page lists Gemini Embedding 2 with free standard input. The API supports `output_dimensionality: 768`, which matches the initial pgvector schema.
 
-### GroqCloud — approved provider, but Whisper is not verified as free
+**Important architecture distinction:** Gemini 3.8 Flash generation does not automatically produce a reusable vector embedding in the same generation request. Embedding generation is a separate API operation using Gemini Embedding 2. The same Google API key/provider can serve both operations, but they are distinct model calls and must be budgeted separately.
 
-Groq's current model and speech documentation lists `whisper-large-v3-turbo` at $0.04/hour and `whisper-large-v3` at $0.111/hour. The API documentation also distinguishes a 25 MB free-tier file-size limit from a 100 MB developer-tier limit; that upload limit does not make transcription free.
+### Google Free-tier data handling
+Google states that content submitted through the unpaid Gemini API tier may be used to improve its products. Dramora contains private creative work. Before sending any private conversation, screenplay, document, project memory or source chunk to either Google Free endpoint:
+- Show a clear contextual disclosure.
+- Obtain and record explicit user consent.
+- Send only the minimum required context.
+- Provide a way to withdraw future Google processing consent.
+- Do not retroactively delete original work when consent is withdrawn; stop future Google calls and handle already-derived embeddings according to the user's deletion/export controls.
 
-Therefore, do not activate Groq transcription under the strict no-paid-use rule unless the account console independently confirms an ongoing free recurring allowance sufficient for this workload. No paid Groq route or fallback is configured.
+No Gemini provider call is enabled until this consent gate and account quota configuration exist.
 
-## Deferred RAG models
+## GroqCloud — background tasks
 
-Cloudflare's `@cf/google/embeddinggemma-2` documentation confirms 768 dimensions by default, with supported reduced dimensions of 512, 256 and 128. The current `BUILD_NOW.md` implementation sequence starts with PostgreSQL full-text search and defers pgvector/embeddings until representative retrieval tests show full-text search is insufficient. Therefore no embedding model, vector column, or vector index is enabled in this first chat integration.
+Candidate model: `openai/gpt-oss-20b`.
 
-## First implementation boundary
+Groq's published base free limits list 30 RPM, 1,000 RPD, 8,000 TPM and 200,000 TPD for GPT-OSS 20B. Limits are organisation-level and the exact account Limits dashboard is authoritative. Dramora should use this provider for:
+- Incremental conversation summaries.
+- Structured project-fact extraction for user review/approval.
+- Conversation and project title generation.
+- Lightweight classification.
 
-The initial Edge Function uses only Cloudflare Gemma 4 for text generation. It authenticates the Supabase user, verifies ownership of the conversation and source user message, loads bounded recent context, streams the provider response, and persists the completed assistant message. Missing secrets, disabled free-tier confirmation, quota exhaustion, provider errors, and persistence failures must fail explicitly. There is no automatic paid or third-party fallback.
+Do not call Groq after every message. Trigger background work at meaningful thresholds, process only new material plus the previous summary, and use idempotency/version checks. Preserve the full source conversation. Groq rate-limit headers and 429 retry information must be observed. If Groq's free quota is exhausted, defer background jobs rather than invoking a paid route.
 
-## Official documentation checked
+Groq transcription is a separate capability and remains subject to independent account/free-quota verification; this document does not enable it.
+
+## RAG and pgvector
+
+Enable Supabase's `vector` extension and use a 768-dimensional embedding space for `gemini-embedding-2`. Combine:
+- Semantic retrieval using pgvector cosine distance.
+- Keyword retrieval using PostgreSQL full-text search.
+- Reciprocal Rank Fusion to combine and deduplicate candidates.
+
+Chunks must carry owner/project scope, source type/ID/version, chunk index, content hash, embedding model and provenance. Retrieve a small, relevant subset for the active task; never include all project history by default. If no relevant chunks pass the threshold, include no retrieved chunks. If embedding quota is exhausted, continue lexical search and defer semantic indexing.
+
+Changing embedding model or dimensions requires a controlled re-embedding operation. Never mix vectors from different embedding spaces.
+
+## Resource governance
+
+- Remove the previous 10 requests/user/day and 20 requests/global/day ceilings.
+- Use private, editable provider budgets and optional per-user daily budgets.
+- Keep a configurable per-user burst guard.
+- Reserve estimated resource use before inference and reconcile with actual usage after inference.
+- Record provider/model, task type, input/output/total tokens, Neurons where relevant, actual-versus-estimated status, result and timestamp. Do not log prompts or private project content as usage telemetry.
+- Do not enable a provider until a safe budget is configured from verified account-level limits.
+- A quota error pauses that provider route. A different provider may be used only if it is independently enabled, within its free budget and compatible with the user's consent.
+
+## Official references
 
 - Cloudflare Workers AI pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
 - Cloudflare Gemma 4 model: https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/
-- Cloudflare OpenAI-compatible endpoint and streaming: https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/
-- Cloudflare Whisper Large V3 Turbo: https://developers.cloudflare.com/workers-ai/models/whisper-large-v3-turbo/
-- Cloudflare EmbeddingGemma 2: https://developers.cloudflare.com/workers-ai/models/embeddinggemma-2/
-- Gemini API pricing and Free-tier data handling: https://ai.google.dev/gemini-api/docs/pricing
-- Groq speech-to-text models and limits: https://console.groq.com/docs/speech-to-text
-- Groq supported models and pricing: https://console.groq.com/docs/models
+- Gemini API pricing and free-tier data handling: https://ai.google.dev/gemini-api/docs/pricing
+- Gemini embeddings and 768-dimensional output: https://ai.google.dev/gemini-api/docs/embeddings
+- Groq model rate limits: https://console.groq.com/docs/rate-limits
+- Supabase pgvector: https://supabase.com/docs/guides/database/extensions/pgvector
+- Supabase hybrid search: https://supabase.com/docs/guides/ai/hybrid-search
 
-**Status:** Model and API documentation verified. Account-specific billing/free-tier status and credentials are not yet verified; production AI remains disabled until the account gate and secrets are configured.
+**Status:** Provider/model selection and public documentation reviewed. The pgvector and metering migration has been added to the implementation branch but is not yet applied to the live database. Secrets, account-specific quotas, consent UI, provider adapters and end-to-end AI tests remain pending.
