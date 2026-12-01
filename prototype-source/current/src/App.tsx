@@ -402,17 +402,14 @@ export default function App() {
       id: uid('msg'),
       conversation_id: convId,
       role: 'assistant',
-      content:
-        studio === 'ai_video'
-          ? 'Untitled AI Video Studio workspace ready. Name your project at the top, or tell me the subject, mood, and aspect ratio you want to explore.'
-          : 'Untitled Film Studio workspace ready. Name your project at the top, or start drafting your logline, story beats, or screenplay.',
+      content: '',
       timestamp: formatNowTime(),
       status: 'complete',
       contextUsed: ['New workspace'],
       discoveryChips:
         studio === 'ai_video'
-          ? ['Propose first scene & shot breakdown', 'Create a 16:9 character sheet']
-          : ['Outline 3-act story beats', 'Prepare a scene blocking brief'],
+          ? ['Turn my idea into scenes', 'Write a video prompt', 'Make a character sheet']
+          : ['Develop my story idea', 'Draft a scene', 'Make a character profile'],
     };
 
     setProjects((prev) => [created, ...prev]);
@@ -432,6 +429,7 @@ export default function App() {
     setActiveProjectId(created.id);
     setActiveSurface('overview');
     setRoute('workspace');
+    setDramoraPresentation('open');
     recordActivity(created, 'Created new workspace');
   };
 
