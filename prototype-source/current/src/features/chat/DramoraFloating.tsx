@@ -764,7 +764,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
                             key={chip}
                             type="button"
                             onClick={() =>
-                              runtime.sendMessage(chip, deliveryChoice)
+                              runtime.sendMessage(chip)
                             }
                             className="rounded-full border border-white/10 bg-[#242629] px-2.5 py-1 text-[11px] text-[#C4C7C5] hover:border-[#A8C7FA]/60 hover:text-[#F1F3F4]"
                           >
