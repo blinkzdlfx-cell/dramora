@@ -581,3 +581,26 @@ The browser will be able to read only its own task/summary records. Task executi
 ### Status
 - Updated the technical blueprint and implementation log only.
 - No application components, database schema, migrations, infrastructure or deployment settings were changed.
+
+
+
+## 2026-12-01 — Film Studio story planning and screenplay-format decisions
+
+### Approved product decisions
+- Separate **production format** from **story structure**. Feature film, short film, television series, and television episode are production formats; three-act, five-act, Hero's Journey, Save the Cat, nonlinear/multi-timeline, in medias res, and episodic are structural approaches.
+- Do not force every story into three acts. Dramora may recommend a structure or compatible combination based on the premise, genre, production format, and creative intent. Writers can accept, edit, combine, or replace the recommendation.
+- Keep the outline editable and link its acts/parts, sequences, beats, and scenes as the screenplay develops. A later structure change must be impact-aware and must not silently remove approved material.
+- Distinguish film/television screenplays from stage plays. Stage plays use different conventions and are deferred until film/television screenplay support is stable; they must not be formatted as screenplays.
+- Treat the screenplay as a persistent, versioned project artifact independent of Dramora conversation history.
+- Preserve writer control through scoped revisions, preview/diff, Accept/Reject/Try Again, and non-destructive version checkpoints.
+
+### Documentation status
+- Checked and aligned `docs/FILM_STUDIO_SCREENPLAY_WORKFLOW.md`.
+- Confirmed the corresponding product and architecture requirements are recorded in `DRAMORA_TECHNICAL_BLUEPRINT.md` Section 33.
+- Confirmed the implementation order and acceptance boundaries are recorded in `BUILD_NOW.md` Section 14 and Slice 2.
+- The existing AI Video Studio workflow remains distinct: it supports multiple video production types and creates creative briefs, scripts/segments, visual references, scenes, shots, prompts, and production preparation. It does not force non-fiction or other video formats into a fictional screenplay.
+
+### Implementation status and next action
+- This entry records approved planning decisions; it does not claim that the screenplay editor, outline builder, Fountain support, or production workflow UI has been implemented.
+- The repository's current implementation order remains one verified slice at a time. Slice 1 must be completed and accepted before Slice 2 work begins.
+- The user requested that work on “slides” begin and be completed in the same pass. The repository plan contains implementation **slices**, not a slide-deck deliverable. Confirm whether “slides” means implementation slices or an actual presentation before starting the wrong workstream.
