@@ -1,26 +1,30 @@
 # Prototype ZIP extraction
 
-This repository includes a safe, manually triggered ZIP extraction workflow for reviewing AI Studio prototypes.
+The current approved prototype archive is committed at:
 
-## Upload a prototype
+`prototype-inbox/dramora-dec-1-2026-1-58-08-am.zip`
 
-1. Commit the ZIP archive to the repository. The currently uploaded prototype is `src/features/dramora-nov-30-2026-11-09-21-pm.zip`.
-2. Open Actions → **Extract prototype ZIP** → **Run workflow**. Set `zip_path` to the exact committed ZIP path (for the current archive, `src/features/dramora-nov-30-2026-11-09-21-pm.zip`).
-3. Open the repository's **Actions** tab.
-4. Select **Extract prototype ZIP**.
-5. Select **Run workflow**, keep or change the ZIP path, and run it.
-6. Open the completed workflow run and download the `dramora-prototype-extracted` artifact.
+## Automated extraction
 
-The artifact contains the extracted source files plus `ZIP_CONTENTS.md` and `ZIP_CONTENTS.json` inventories. Artifacts are retained for 14 days.
+A push containing a ZIP under `prototype-inbox/*.zip`, or a change to the extraction workflow, runs **Extract prototype ZIP** automatically. The workflow:
 
-## Run locally
+1. Validates the ZIP using `scripts/extract_zip.py`.
+2. Extracts the source into `prototype-source/current/`.
+3. Commits the extracted files to the repository.
+4. Uploads a `dramora-prototype-extracted` artifact retained for 14 days.
+
+The workflow can also be run manually from GitHub Actions. Set `zip_path` to the exact committed ZIP path.
+
+**Current extraction:** successful. The archive contains 106 files and is persisted under `prototype-source/current/`.
+
+## Safety
+
+The extractor validates archive integrity, rejects path traversal and symbolic links, refuses to overwrite a non-empty output directory, and applies entry-count and uncompressed-size limits.
+
+Uploading a ZIP does not execute its contents. The workflow only extracts source files; it does not run the prototype or install dependencies.
+
+## Local extraction
 
 ```bash
-python scripts/extract_zip.py uploads/latest.zip
+python scripts/extract_zip.py prototype-inbox/dramora-dec-1-2026-1-58-08-am.zip --output prototype-source/local-review
 ```
-
-By default, files are extracted to `extracted/<zip-filename-without-extension>/`. Use `--output` to choose another directory.
-
-The extractor checks archive integrity, rejects path traversal and symbolic links, refuses to overwrite files in a non-empty output directory, and applies limits of 20,000 entries and 1.5 GiB uncompressed data by default.
-
-**Note:** Uploading a ZIP does not execute repository code automatically. Extraction runs only when you manually trigger the GitHub Actions workflow.
