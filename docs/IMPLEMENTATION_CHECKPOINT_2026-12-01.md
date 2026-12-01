@@ -67,3 +67,22 @@ Names must be finalized against the implemented adapters before configuration. D
 ## Next session starting point
 
 Start by reviewing the current branch head and this checkpoint. Do not merge PR #11 while its frontend integration and the backend acceptance criteria above remain incomplete. Complete one end-to-end vertical slice, verify it, then proceed to the next provider.
+
+
+## Live verification update — 1 December 2026, 22:12 UTC
+
+The migration was applied successfully as Supabase migration `20261201221034_dramora_rag_and_usage_accounting`. Live catalog checks confirmed:
+- pgvector-backed knowledge chunks table exists.
+- provider budgets, usage reservations and usage events exist.
+- reserve, finalize and hybrid-search RPCs exist.
+- Cloudflare budget is enabled (10,000 Neurons/day, 1,000 reserve); Gemini and Groq budgets remain disabled.
+- Supabase project status is ACTIVE_HEALTHY.
+- Current deployed `dramora-chat` remains version 6 and has not been replaced.
+
+Security advisor output after migration:
+- INFO: RLS-enabled private provider/usage tables and the RAG chunk table have no RLS policies. This is intentional for the current service-role-only access design only if browser roles have no table grants; direct privilege checks must confirm that.
+- WARN: leaked-password protection is disabled. This is a separate Auth dashboard hardening task.
+
+Email confirmation: branch `supabase/config.toml` now sets `enable_confirmations = true`. Hosted Auth settings and SMTP remain owner actions and have not been changed or verified.
+
+No current CI workflow run was returned for the latest docs/config commits at the time of this check. PR #11 remains a draft and is not merged. It must not be merged until the real UI/backend integration, provider routing, background jobs and acceptance tests are complete.
