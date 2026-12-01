@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { ChatWorkspace } from "@/features/chat/ChatWorkspace";
 import {
   Card,
   CardContent,
@@ -221,32 +222,12 @@ export function ProjectDashboard({ userId }: ProjectDashboardProps) {
         {errorMessage && <div className="mt-7"><ErrorNotice>{errorMessage}</ErrorNotice></div>}
 
         {selectedConversation ? (
-          <Card className="mt-10 border-white/10 bg-white/[0.025]">
-            <CardHeader>
-              <p className="text-xs uppercase tracking-[0.2em] text-violet-300">
-                Conversation created
-              </p>
-              <h2 className="mt-3 text-2xl font-semibold text-white">
-                {selectedConversation.title}
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-zinc-400">
-                This conversation is now saved to this project. The chat
-                composer, assistant execution and message streaming are the
-                next implementation step.
-              </p>
-            </CardHeader>
-            <CardFooter className="justify-between">
-              <span className="text-xs text-zinc-600">
-                Conversation ID: {selectedConversation.id}
-              </span>
-              <Button
-                onClick={() => setSelectedConversation(null)}
-                variant="outline"
-              >
-                Back to conversations
-              </Button>
-            </CardFooter>
-          </Card>
+          <ChatWorkspace
+            ownerId={userId}
+            conversationId={selectedConversation.id}
+            conversationTitle={selectedConversation.title}
+            onBack={() => setSelectedConversation(null)}
+          />
         ) : (
           <section aria-labelledby="conversations-heading" className="mt-12">
             <div className="mb-5">
