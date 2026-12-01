@@ -32,6 +32,7 @@ import type {
   WorkspaceSurface,
 } from '../../types';
 import { DramoraMark } from '../../components/DramoraMark';
+import { getAdvancedFeatureFlags } from '../../lib/featureFlags';
 import { ProfileMenu } from '../auth/ProfileMenu';
 
 interface SidebarProps {
@@ -79,6 +80,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenNewProject,
   onSignOut,
 }) => {
+  const [advancedToolsEnabled, setAdvancedToolsEnabled] = React.useState(() =>
+    Object.values(getAdvancedFeatureFlags()).some(Boolean)
+  );
+  React.useEffect(() => {
+    const syncAdvancedTools = () =>
+      setAdvancedToolsEnabled(Object.values(getAdvancedFeatureFlags()).some(Boolean));
+    window.addEventListener('dramora:advanced-tools-changed', syncAdvancedTools);
+    return () => window.removeEventListener('dramora:advanced-tools-changed', syncAdvancedTools);
+  }, []);
+
   const [editingConvId, setEditingConvId] = React.useState<string | null>(null);
   const [editingTitle, setEditingTitle] = React.useState('');
 
@@ -287,7 +298,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       </button>
                     );
                   })}
-                  <details className="group">
+                  {advancedToolsEnabled && <details className="group">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm text-[#9AA0A6] hover:bg-[#202124]">
                       More
                     </summary>
@@ -314,7 +325,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         );
                       })}
                     </div>
-                  </details>
+                  </details>}
                   <button
                     type="button"
                     onClick={() => {
