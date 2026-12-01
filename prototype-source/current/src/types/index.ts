@@ -220,6 +220,15 @@ export interface ArtifactLink {
   summary: string;
 }
 
+export interface ChatPromptCard {
+  cardId: string;
+  title: string;
+  mediaKind: 'IMAGE' | 'VIDEO';
+  aspectRatio: AspectRatioPreset;
+  preview: string;
+  promptText: string;
+}
+
 export interface ChatMessage {
   id: string;
   conversation_id: string;
@@ -236,6 +245,7 @@ export interface ChatMessage {
   artifactLinks?: ArtifactLink[];
   failureReport?: FailureReport;
   quotaReached?: boolean;
+  promptCard?: ChatPromptCard;
 }
 
 export type DocumentCategory =
