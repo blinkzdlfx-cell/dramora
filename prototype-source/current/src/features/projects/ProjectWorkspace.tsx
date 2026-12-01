@@ -38,6 +38,7 @@ import type {
   WorkspaceSurface,
 } from '../../types';
 import { getDerivedSceneCode } from '../../lib/ordering';
+import { getAdvancedFeatureFlags } from '../../lib/featureFlags';
 import { uid } from '../../lib/utils';
 import { Badge } from '../../components/ui/badge';
 import { Button } from '../../components/ui/button';
@@ -169,12 +170,22 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
   onUpdateSettings,
 }) => {
   const [titleDraft, setTitleDraft] = useState(project.title);
+  const [advancedToolsEnabled, setAdvancedToolsEnabled] = useState(() =>
+    Object.values(getAdvancedFeatureFlags()).some(Boolean)
+  );
   const titleInputRef = useRef<HTMLInputElement>(null);
 
   // Beat composer state for Film Studio Overview
   const [newBeatAct, setNewBeatAct] = useState<StoryBeat['act']>('Act I');
   const [newBeatTitle, setNewBeatTitle] = useState('');
   const [newBeatRange, setNewBeatRange] = useState('p. 1–10');
+
+  useEffect(() => {
+    const syncAdvancedTools = () =>
+      setAdvancedToolsEnabled(Object.values(getAdvancedFeatureFlags()).some(Boolean));
+    window.addEventListener('dramora:advanced-tools-changed', syncAdvancedTools);
+    return () => window.removeEventListener('dramora:advanced-tools-changed', syncAdvancedTools);
+  }, []);
 
   useEffect(() => {
     setTitleDraft(project.title);
@@ -318,7 +329,7 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
               </button>
             );
           })}
-          <details className="relative shrink-0">
+          {advancedToolsEnabled && <details className="relative shrink-0">
             <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-full px-4 py-2 text-sm text-[#9AA0A6] hover:bg-[#1E1F20]">
               More
             </summary>
@@ -342,7 +353,7 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
                 </button>
               ))}
             </div>
-          </details>
+          </details>}
         </div>
       </header>
 
