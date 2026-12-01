@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const MODEL_ID = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_CONTEXT_MESSAGES = 16;
-const MAX_INPUT_CHARS = 24_000;
+const MAX_TOTAL_CONTEXT_CHARS = 32_000;
 const MAX_OUTPUT_TOKENS = 1_200;
 const REQUEST_TIMEOUT_MS = 45_000;
 
@@ -175,14 +175,27 @@ Deno.serve(async (request) => {
 
   if (historyError) return jsonResponse({ error: "Conversation context could not be loaded." }, 500);
 
-  const history = (recentMessages as MessageRow[] ?? [])
+  const recentHistory = (recentMessages as MessageRow[] ?? [])
     .reverse()
     .filter((message) => message.role === "user" || message.role === "assistant")
     .map((message) => ({
       role: message.role,
-      content: textFromContent(message.content).slice(0, MAX_INPUT_CHARS),
+      content: textFromContent(message.content),
     }))
     .filter((message) => message.content.length > 0);
+
+  // Bound the total prompt size, retaining the newest context first.
+  let remainingContextChars = MAX_TOTAL_CONTEXT_CHARS;
+  const history = recentHistory
+    .slice()
+    .reverse()
+    .flatMap((message) => {
+      if (remainingContextChars <= 0) return [];
+      const content = message.content.slice(-remainingContextChars);
+      remainingContextChars -= content.length;
+      return content ? [{ role: message.role, content }] : [];
+    })
+    .reverse();
 
   const systemPrompt = [
     "You are Dramora, the creative-development and production-planning assistant inside Dramora.",
