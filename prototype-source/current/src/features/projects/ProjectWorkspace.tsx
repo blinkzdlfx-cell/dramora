@@ -289,6 +289,15 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
 
             <button
               type="button"
+              onClick={() => onSelectSurface('project_settings')}
+              aria-label="Project settings"
+              title="Project settings"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#1B1C1E] text-[#C4C7C5] hover:bg-[#242629] hover:text-[#F1F3F4] transition-colors"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
               onClick={onOpenVersionHistory}
               className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-[#1B1C1E] px-3 text-xs text-[#C4C7C5] hover:bg-[#242629] hover:text-[#F1F3F4] transition-colors"
             >
