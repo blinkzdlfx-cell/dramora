@@ -259,6 +259,13 @@ Deno.serve(async (request) => {
 
         buffer += decoder.decode();
         if (buffer) assistantText += parseSseDelta(buffer);
+        if (cancelled) {
+          await persist("interrupted");
+          return;
+        }
+        if (!assistantText.trim()) {
+          throw new Error("The provider returned no assistant text.");
+        }
         await persist("complete");
         controller.close();
       } catch {
