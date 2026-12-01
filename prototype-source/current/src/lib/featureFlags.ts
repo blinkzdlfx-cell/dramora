@@ -35,6 +35,7 @@ export function setAdvancedToolsEnabled(enabled: boolean): void {
       'dramora.advanced-tools',
       enabled ? 'enabled' : 'disabled'
     );
+    window.dispatchEvent(new CustomEvent('dramora:advanced-tools-changed'));
   } catch {
     // Keep the app usable when local storage is unavailable.
   }
