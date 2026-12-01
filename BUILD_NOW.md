@@ -286,3 +286,200 @@ A slice is not complete merely because its UI exists. It is complete only when t
 ## Working rule
 
 **One slice at a time. Preserve the approved prototype. Implement the smallest complete vertical slice, verify it, and only then proceed.**
+
+
+## 14. Film Studio — story and screenplay workflow
+
+Film Studio must support professional writing without forcing every project into one storytelling method.
+
+### 14.1 Production formats
+
+At project creation, establish a production format using a short choice or natural-language understanding. Initial format options:
+
+- Feature film.
+- Short film.
+- Television series.
+- Television episode.
+
+Stage play is a distinct dramatic format and is deferred until the film/television screenplay workflow is stable. Keep the data model extensible so stage-play formatting can be added without treating it as a screenplay.
+
+Allow a custom format where appropriate. Do not force users to answer a long questionnaire before they can start.
+
+### 14.2 Story development
+
+Dramora helps the writer develop, as needed:
+
+- Concept and premise.
+- Logline.
+- Synopsis.
+- Genre, tone, audience, and intended format.
+- Setting and story world.
+- Main characters and relationships.
+- Central dramatic conflict and stakes.
+- Themes.
+- Character arcs.
+
+Ask only questions that materially affect the story. State assumptions when useful and let the writer correct them. Save approved story facts as structured project context rather than relying on chat history.
+
+### 14.3 Structure selection
+
+Do not make three-act structure mandatory. Dramora may recommend and support multiple approaches, including:
+
+- Three-act structure.
+- Five-act structure.
+- Hero's Journey.
+- Save the Cat beat sheet.
+- Nonlinear / multi-timeline narrative.
+- In medias res opening.
+- Episodic structure.
+
+These are structural approaches, not mutually exclusive screenplay formats. A project may combine approaches, for example a three-act macro structure with a nonlinear timeline.
+
+Workflow:
+1. Understand the story premise, format, genre, and creative intent.
+2. Recommend a structure and briefly explain why it fits.
+3. Let the writer accept, modify, combine, or choose another structure.
+4. Build an editable outline with acts/parts, sequences, major beats, character arcs, and scene outline as appropriate.
+5. Preserve links between outline beats and scenes.
+6. If the structure changes later, propose an impact-aware revision; do not silently discard existing scenes or approved writing.
+
+A structure is a planning aid, not a rigid rule. Dramora must support stories that do not fit a conventional template.
+
+### 14.4 Screenplay drafting
+
+The screenplay is a first-class, persistent project document independent of conversation history.
+
+Use professional screenplay elements where applicable:
+- Scene headings / sluglines.
+- Action.
+- Character cues.
+- Dialogue.
+- Parentheticals.
+- Transitions where justified.
+
+Use standard screenplay formatting conventions and Fountain import/export in Slice 2. Do not treat the screenplay as an ordinary chat transcript or essay.
+
+Generate in manageable scenes or sequences. Persist completed work progressively. Keep stable document and scene identifiers so revisions do not break references.
+
+### 14.5 Revision and writer control
+
+Support revision at these scopes:
+- Line.
+- Dialogue block.
+- Scene.
+- Character.
+- Sequence.
+- Structure.
+- Whole screenplay review.
+
+For a targeted revision:
+1. Identify the selected passage or linked scene.
+2. Gather only relevant story facts, character facts, and surrounding context.
+3. Generate a proposed change.
+4. Show a clear preview or diff.
+5. Let the writer Accept, Reject, or Try Again.
+6. Apply only the accepted change.
+7. Create a version checkpoint for accepted significant changes.
+
+Never regenerate or overwrite the entire screenplay when the user requests a local edit. Never silently change approved writing. If a requested edit has consequences elsewhere, explain the likely impact and ask before applying broad changes.
+
+### 14.6 Review and finalization
+
+Provide a review report for:
+- Missing or incomplete scenes.
+- Character and relationship consistency.
+- Unresolved plotlines.
+- Timeline and continuity issues.
+- Scene-heading and screenplay-format consistency.
+- Dialogue/action clarity and repetition.
+- Character introductions and story progression.
+- Ending and payoff completeness.
+
+Report issues and suggested fixes; do not silently rewrite the script. The writer controls final approval. A final draft is a named, immutable milestone; later changes create a new revision/version rather than erasing it.
+
+### 14.7 Screenplay persistence model
+
+Keep screenplay content independent of chat:
+- Stable screenplay/document ID.
+- Stable scene IDs and ordering.
+- Structured document content.
+- Links to outline beats, characters, and project facts where implemented.
+- Version snapshots and revision metadata.
+- Approval/final-draft status.
+
+Conversation messages are instructions and discussion; the screenplay document is the canonical editable artifact.
+
+Detailed workflow: `docs/FILM_STUDIO_SCREENPLAY_WORKFLOW.md`.
+
+## 15. AI Video Studio — creative production workflow
+
+AI Video Studio helps users prepare an AI-assisted video project for execution in external image/video tools. Dramora does not generate the media in the initial release.
+
+### 15.1 Production formats
+
+Support initial project formats such as:
+- Cinematic short.
+- Documentary.
+- Music video.
+- Advertisement.
+- Social media video.
+- Explainer video.
+- Promotional video.
+
+Allow a custom format. The selected format guides the workflow and output templates; it must not prevent a user from describing a different kind of production.
+
+### 15.2 Six-stage workflow
+
+**Stage 1 — Concept development**
+- Concept, objective, audience, genre/style, tone, duration, aspect ratio, intended destination/platform, and constraints.
+- Output: approved creative brief.
+
+**Stage 2 — Story and script development**
+- Choose an appropriate content approach: screenplay for narrative work; narration, interview structure, segment outline, or message sequence for documentary, promotional, explainer, and other non-fiction formats.
+- Develop logline, synopsis, outline, script, narration, dialogue, or segment breakdown as relevant.
+- Output: approved script/outline and segment or scene structure.
+
+**Stage 3 — Visual development**
+- Character descriptions and identity/continuity traits.
+- Environments and locations.
+- Costumes, props, lighting, colour palette, visual style, and reference descriptions.
+- Output: reusable visual reference records and character reference-sheet instructions. These are text/reference materials in the initial release, not generated images.
+
+**Stage 4 — Scene and shot planning**
+- Break scenes or segments into shots.
+- Record shot purpose, subject/action, framing, camera movement, environment, lighting, estimated duration, aspect ratio, and continuity notes where relevant.
+- Output: editable scene and shot plan.
+
+**Stage 5 — Prompt development**
+- Create separate prompts for character references, environments, still images, and video shots as required.
+- Consider a selected external generator's documented capabilities only when the user asks for platform-specific prompt adaptation and the information is verified.
+- Each prompt is a persistent, editable artifact with title, type, aspect ratio when applicable, full text, preview, and copy action.
+- Support copying one prompt, all prompts for a scene, or all project prompts.
+- Output: copy-ready prompt library.
+
+**Stage 6 — Production preparation**
+- Prepare scene/shot checklists, production breakdown, continuity notes, voiceover, sound/music direction, and editing guidance as relevant.
+- Output: an organised production handoff pack. Full packs/ZIP export are Slice 3.
+
+### 15.3 Format-aware behavior
+
+Dramora must adapt the workflow to the project:
+- Narrative cinematic work uses characters, story scenes, shots, and continuity.
+- Documentary work may use research, narration, interviews, and supporting visuals.
+- Music videos may use track sections, performance/concept sequences, visual motifs, and shot plans.
+- Advertisements and promotional videos may use a hook, key messages, product/service visuals, call to action, and duration constraints.
+- Explainers may use sections, narration, demonstrations, and supporting visual instructions.
+
+Do not force every video project into a fictional screenplay or character-driven structure.
+
+### 15.4 Shared project model and studio distinction
+
+Both studios use the same Dramora conversation, project ownership, document/version infrastructure, and prompt-copy interaction. Their primary artifacts differ:
+
+- Film Studio: story foundation, structure, screenplay, characters, and story/production documents.
+- AI Video Studio: creative brief, script/segments, visual references, scenes, shots, prompts, and production preparation.
+
+Keep overlapping concepts linked rather than duplicating inconsistent records. For example, a character or scene can be referenced by multiple documents and prompts.
+
+Detailed workflow: `docs/AI_VIDEO_STUDIO_WORKFLOW.md`.
+
