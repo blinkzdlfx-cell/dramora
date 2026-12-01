@@ -83,7 +83,7 @@ Latest branch CI run: `46736397580` — **success**.
 
 - Function: `dramora-chat`
 - Deployment state: `ACTIVE`
-- Version: 2
+- Version: 4
 - JWT verification: enabled.
 - It independently validates the caller's Supabase JWT, verifies conversation/project/message ownership, loads at most 16 recent messages within a 32,000-character total context budget, calls the Cloudflare Workers AI Chat Completions endpoint, streams SSE, and persists the completed assistant response through the trusted server-side client.
 - It uses only `@cf/google/gemma-4-26b-a4b-it` for text generation. There is no Gemini, Groq, OpenRouter, paid, or automatic provider fallback.
@@ -114,3 +114,30 @@ See `docs/AI_PROVIDER_VERIFICATION.md` for official documentation, model IDs, fr
 - The deployed function has not yet passed an authenticated end-to-end model request because the provider credentials and free-tier confirmation are not configured.
 - CI is running against the latest branch commit; report the final result after completion.
 - This is the first live AI chat vertical slice, not completion of the full Dramora Release 1 artifact suite. Documents/versioning, screenplay persistence, prompt/scene/entity records, durable multi-stage task execution, privacy/legal acceptance, transcription UI and end-to-end RLS tests remain separate implementation work.
+
+
+### AI usage, request and security hardening — 1 December 2026
+
+The pre-credential protection pass has now been applied to the branch and live Supabase project.
+
+- **Exact-origin CORS:** the Edge Function no longer uses a wildcard. It requires an exact match between the request `Origin` and `DRAMORA_APP_ORIGIN`. The configured value must be a bare HTTPS origin (HTTP is allowed only for localhost development). Missing, invalid, or mismatched origins are rejected. The production origin is intentionally not guessed or configured yet.
+- **Request bounds:** JSON request body maximum 4 KB; source user message maximum 8,000 characters; conversation context maximum 16 messages / 32,000 characters; output maximum 1,200 tokens; provider connection timeout 45 seconds.
+- **Durable quota protection:** a private, non-Data-API schema stores atomic request counters. Limits are 5 requests per user per minute, 20 per user per UTC day, and 100 requests globally per UTC day. The limiter serializes quota decisions, rejects over-limit calls before contacting Cloudflare, and prunes expired counters.
+- **Quota database security:** RLS is enabled on the private usage table; direct table privileges are revoked. The SECURITY DEFINER quota function has an empty search path and is executable only by `service_role`. Live privilege checks confirmed that `anon` and `authenticated` cannot execute it or access the private schema.
+- **Ownership and replay checks:** the Edge Function independently validates the JWT and verifies ownership of the conversation, project, and source user message. It rejects non-user source messages, malformed IDs, empty/oversized message content, and duplicate assistant replies. The existing unique index remains the final duplicate-reply guard.
+- **Failure behavior:** quota storage errors fail closed; provider timeouts return a controlled error; provider capacity/quota failures do not trigger a paid or alternate-provider fallback. Database/provider internals are not returned to the browser.
+
+### Live verification results
+
+- Supabase migration `dramora_ai_usage_limits` applied successfully.
+- The quota function was exercised with a disposable user ID: five calls were allowed and the sixth was rejected. The disposable counter rows were removed after the test.
+- Live privilege checks returned: `anon execute=false`, `authenticated execute=false`, `service_role execute=true`; private schema usage is denied to `anon` and `authenticated`.
+- Live RLS policy inspection confirms user-owned project/conversation/message policies are scoped to `auth.uid() = owner_id`; authenticated message inserts are restricted to `role = 'user'`. Authenticated users have no message update/delete grants; assistant replies are server-written.
+- Edge Function `dramora-chat` redeployed successfully as **version 4**, with JWT verification still enabled.
+- These are database-policy/privilege and quota-function checks. A full two-account adversarial browser test and authenticated provider end-to-end test remain pending; the latter cannot run until the owner supplies credentials and confirms the Cloudflare free-tier state.
+
+### Remaining before credential entry
+
+1. Confirm the exact production frontend origin to use for `DRAMORA_APP_ORIGIN`. It must match the browser's actual origin exactly, without a trailing slash or path.
+2. In Cloudflare, independently verify Workers Free plan status, no paid billing/prepaid credits, and create a narrowly scoped Workers AI API token.
+3. Only then configure the two Cloudflare values and the three non-secret runtime settings. Until all gates are configured, AI remains disabled.
