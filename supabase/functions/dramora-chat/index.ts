@@ -238,8 +238,8 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: "This message already has an assistant response." }, 409, headers);
   }
 
-  // The database function enforces 5 requests/minute and 20/user/day, plus
-  // a 100-request/day global ceiling. It fails closed if quota storage fails.
+  // The database function enforces 5 requests/minute and 10/user/day, plus
+  // a 20-request/day global ceiling. It fails closed if quota storage fails.
   const { data: quotaAllowed, error: quotaError } = await admin.rpc(
     "consume_dramora_ai_quota",
     { p_user_id: user.id },
