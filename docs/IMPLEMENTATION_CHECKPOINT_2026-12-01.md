@@ -9,7 +9,7 @@ This file is the handoff point for the next implementation session. Status is ev
 - Pull request: #11, still a draft and not safe to merge yet.
 - Supabase project: `hiyevsafaiehlzuqcngf` (`eu-west-1`), currently ACTIVE_HEALTHY.
 - Live Edge Function: `dramora-chat`, version 6; still Cloudflare-only and still uses fixed 16-message / 32,000-character context.
-- The new RAG/usage migration exists on the branch but is NOT applied to the live database.
+- The RAG/usage migration has been applied to the live database and its key tables/RPC signatures were verified. Provider integration remains pending.
 - No provider secrets were configured and no AI provider was enabled.
 
 ## RAG implementation proof — seven acceptance areas
