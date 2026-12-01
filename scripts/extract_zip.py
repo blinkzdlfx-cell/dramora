@@ -19,6 +19,8 @@ DEFAULT_MAX_BYTES = 1_500 * 1024 * 1024  # 1.5 GiB uncompressed
 
 def safe_destination(root: Path, member_name: str) -> Path:
     # ZIP paths are POSIX paths, regardless of the host operating system.
+    if "\\\\" in member_name:
+        raise ValueError(f"Backslashes are not allowed in ZIP paths: {member_name!r}")
     member = PurePosixPath(member_name)
     if member.is_absolute() or any(part in ("..", "") for part in member.parts):
         raise ValueError(f"Unsafe archive path: {member_name!r}")
