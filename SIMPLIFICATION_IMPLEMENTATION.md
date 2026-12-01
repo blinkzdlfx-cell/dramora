@@ -85,7 +85,7 @@ Latest branch CI run: `46736397580` — **success**.
 - Deployment state: `ACTIVE`
 - Version: 2
 - JWT verification: enabled.
-- It independently validates the caller's Supabase JWT, verifies conversation/project/message ownership, loads a bounded recent conversation context, calls the Cloudflare Workers AI Chat Completions endpoint, streams SSE, and persists the completed assistant response through the trusted server-side client.
+- It independently validates the caller's Supabase JWT, verifies conversation/project/message ownership, loads at most 16 recent messages within a 32,000-character total context budget, calls the Cloudflare Workers AI Chat Completions endpoint, streams SSE, and persists the completed assistant response through the trusted server-side client.
 - It uses only `@cf/google/gemma-4-26b-a4b-it` for text generation. There is no Gemini, Groq, OpenRouter, paid, or automatic provider fallback.
 - It fails closed until both `DRAMORA_AI_ENABLED=true` and `DRAMORA_CLOUDFLARE_FREE_TIER_CONFIRMED=true` are configured. It also requires `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. The Supabase project URL/keys are provided by the Edge Function runtime.
 - Provider credentials must be configured in Supabase Edge Function Secrets, never in Vite variables or Git. The actual Cloudflare account billing state has not been independently verified, so the function is deployed but AI generation is intentionally disabled.
