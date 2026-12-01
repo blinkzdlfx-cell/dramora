@@ -133,8 +133,9 @@ The pre-credential protection pass has now been applied to the branch and live S
 - The quota function was exercised transactionally with disposable user IDs: five calls were allowed and the sixth was rejected; the tenth daily request was allowed and the eleventh was rejected; a full global daily bucket rejected another user. The test transaction was rolled back, leaving no test counters behind.
 - Live privilege checks returned: `anon execute=false`, `authenticated execute=false`, `service_role execute=true`; private schema usage is denied to `anon` and `authenticated`.
 - Live RLS policy inspection confirms user-owned project/conversation/message policies are scoped to `auth.uid() = owner_id`; authenticated message inserts are restricted to `role = 'user'`. Authenticated users have no message update/delete grants; assistant replies are server-written.
+- A two-account live RLS regression test created disposable users and records inside a transaction, impersonated each authenticated JWT subject, and confirmed each account saw only its own projects, conversations, and messages. It also confirmed that a user can insert their own user message but cannot insert an assistant message or another user's message. Private-schema access and quota-function execute grants were checked in the same test. The transaction was rolled back.
 - Edge Function `dramora-chat` redeployed successfully as **version 4**, with JWT verification still enabled.
-- These are database-policy/privilege and quota-function checks. A full two-account adversarial browser test and authenticated provider end-to-end test remain pending; the latter cannot run until the owner supplies credentials and confirms the Cloudflare free-tier state.
+- Database-level two-account isolation, write-policy, quota, and privilege tests have passed. A full browser-level adversarial test and authenticated provider end-to-end test remain pending; the latter cannot run until the owner supplies credentials and confirms the Cloudflare free-tier state.
 
 ### Remaining before credential entry
 
