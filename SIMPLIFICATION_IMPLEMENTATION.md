@@ -65,3 +65,52 @@ Latest branch CI run: `46736397580` — **success**.
 - Extracted prototype: dependency install, lint, tests, and production build passed.
 - The extracted prototype uses its own package manifest and is validated separately; its dependencies have not yet been merged into the production app.
 - These checks validate the current branch source, not a production deployment or Supabase-backed end-to-end behavior.
+
+
+## AI integration and Supabase verification — 1 December 2026
+
+### Verified live Supabase project
+
+- Project: `dramora`
+- Project ref: `hiyevsafaiehlzuqcngf`
+- Region: `eu-west-1`
+- Current state: `ACTIVE_HEALTHY`
+- The four existing foundation migrations are applied. The live database contains profiles, projects, conversations, messages, tasks, task events/control requests, and versioned conversation/project context summaries.
+- RLS is enabled on the inspected user-owned tables. The live policy inspection confirms that authenticated users can select only their own projects/conversations/messages and can insert only their own user-role messages. Assistant messages remain server-owned.
+- Added and applied `messages_assistant_reply_once_idx`, which prevents duplicate assistant replies for the same source user message.
+
+### Deployed Edge Function
+
+- Function: `dramora-chat`
+- Deployment state: `ACTIVE`
+- Version: 2
+- JWT verification: enabled.
+- It independently validates the caller's Supabase JWT, verifies conversation/project/message ownership, loads a bounded recent conversation context, calls the Cloudflare Workers AI Chat Completions endpoint, streams SSE, and persists the completed assistant response through the trusted server-side client.
+- It uses only `@cf/google/gemma-4-26b-a4b-it` for text generation. There is no Gemini, Groq, OpenRouter, paid, or automatic provider fallback.
+- It fails closed until both `DRAMORA_AI_ENABLED=true` and `DRAMORA_CLOUDFLARE_FREE_TIER_CONFIRMED=true` are configured. It also requires `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. The Supabase project URL/keys are provided by the Edge Function runtime.
+- Provider credentials must be configured in Supabase Edge Function Secrets, never in Vite variables or Git. The actual Cloudflare account billing state has not been independently verified, so the function is deployed but AI generation is intentionally disabled.
+
+### Frontend chat changes
+
+- Replaced the non-streaming function invocation with an authenticated fetch to `/functions/v1/dramora-chat`.
+- Chat now consumes SSE deltas and displays a responding state while the provider generates.
+- Removed the initial chat screen's Supabase Realtime subscription; it refreshes on window focus and after sending, consistent with the current no-Realtime initial architecture.
+- The user message is saved before the provider call. The Edge Function owns assistant-message persistence.
+
+### Provider verification
+
+See `docs/AI_PROVIDER_VERIFICATION.md` for official documentation, model IDs, free-tier constraints, privacy findings and enablement gates.
+
+- Cloudflare Gemma 4 26B A4B is documented as available on Workers Free and supports the compatible chat endpoint. Workers AI has a shared 10,000-Neuron/day free allocation; exceeding it on Workers Free fails rather than switching to a paid plan.
+- Cloudflare Whisper Large V3 Turbo is a candidate for later transcription, with a shared Neuron quota; it is not wired into the UI yet.
+- Gemini Free has a data-use caveat and is not enabled for private project content.
+- Groq Whisper is priced per audio hour in the current documentation, so it is not treated as a free recurring service.
+- EmbeddingGemma 2 remains deferred because the current implementation sequence starts with PostgreSQL full-text search; no vector schema or embeddings are activated.
+
+### Not yet verified / remaining
+
+- Cloudflare account plan/billing state and token permissions must be confirmed by the owner in Cloudflare.
+- Supabase Edge Function secrets are not set by the available connection. The function therefore remains fail-closed.
+- The deployed function has not yet passed an authenticated end-to-end model request because the provider credentials and free-tier confirmation are not configured.
+- CI is running against the latest branch commit; report the final result after completion.
+- This is the first live AI chat vertical slice, not completion of the full Dramora Release 1 artifact suite. Documents/versioning, screenplay persistence, prompt/scene/entity records, durable multi-stage task execution, privacy/legal acceptance, transcription UI and end-to-end RLS tests remain separate implementation work.
