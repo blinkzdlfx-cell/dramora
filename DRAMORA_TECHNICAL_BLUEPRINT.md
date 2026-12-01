@@ -11,7 +11,9 @@
 
 ## 1. Executive summary
 
-Dramora is being rebuilt from a clean foundation. The previous GitHub repository/source, Supabase project, and Cloudflare resources were deleted as part of the reset. The current repository therefore does not contain the old application implementation, and the old backend/schema must not be treated as the starting point.
+> **Superseded historical context:** The following paragraph described the November 2026 clean-start plan. It is not the current frontend adoption instruction. The current direction is to adopt the approved Google AI Studio prototype, preserve its existing components and interactions, and keep the current Cloudflare Workers deployment path. See `BUILD_NOW.md` and Section 32.
+
+Dramora is a creative-production workspace with two studios. The previous clean-start decisions remain relevant to backend/data foundations, but do not authorize rebuilding the approved frontend.
 
 The new Dramora product has two principal work areas:
 
@@ -20,7 +22,7 @@ The new Dramora product has two principal work areas:
 
 The application is a workspace and creative-production tool built around one user-facing AI assistant: Dramora. Dramora coordinates understanding, planning, research, writing, and structured production workflows across the two studios. Deterministic application operations such as authentication, permissions, routing, and database authorization remain under application control.
 
-**No implementation is authorized by this document.** The user must review and approve the blueprint before implementation begins.
+> **Superseded approval gate:** Implementation is authorized according to the current `BUILD_NOW.md` plan and the owner's subsequent instructions. This earlier sentence is retained only as historical context and must not block approved implementation.
 
 ## 2. Verified fresh-start decisions
 
@@ -2998,3 +3000,77 @@ Follow the slices in `BUILD_NOW.md`:
 3. Slice 3 — production packs, continuity/impact, timeline, storage lifecycle, backup/restore drills, and security hardening.
 
 A slice is complete only when its real Supabase behavior, RLS evidence, tests, typecheck, and production build pass. Do not proceed to the next slice while required acceptance criteria remain unmet.
+
+
+## 33. Film Studio story and screenplay workflow
+
+This section defines the creative workflow for Film Studio. The detailed product workflow is maintained in `docs/FILM_STUDIO_SCREENPLAY_WORKFLOW.md`; `BUILD_NOW.md` controls its implementation order.
+
+### 33.1 Production format versus story structure
+
+Do not confuse the type of production with the way its story is structured.
+
+Initial Film Studio formats:
+- Feature film.
+- Short film.
+- Television series.
+- Television episode.
+- Custom format.
+
+Stage play is a separate dramatic format with different stage directions and production conventions. It is deferred until film/television screenplay support is stable; do not format stage plays as screenplays.
+
+### 33.2 Supported story structures
+
+Dramora must not force every screenplay into a three-act structure. It should understand and recommend, where appropriate:
+- Three-act structure.
+- Five-act structure.
+- Hero's Journey.
+- Save the Cat beat sheet.
+- Nonlinear or multi-timeline narrative.
+- In medias res.
+- Episodic structure.
+
+These approaches can be combined. The structure is an editable planning aid, not a rigid rule. Dramora should understand the premise, genre, format, and creative intent, recommend an approach with a brief explanation, and let the writer accept, modify, combine, or replace it.
+
+### 33.3 Story development and outline
+
+Develop the premise, logline, synopsis, genre/tone, setting, characters, relationships, central conflict, stakes, themes, and character arcs as needed. Create an editable outline with acts/parts, sequences, beats, and scenes appropriate to the chosen structure. Link outline beats to scenes where available. Changing structure must trigger an impact-aware proposal and must not silently remove approved writing.
+
+### 33.4 Screenplay as a first-class artifact
+
+The screenplay is a persistent document independent of conversation history. It has stable document and scene IDs, structured screenplay content, ordering, version snapshots, revision metadata, and draft/final status. Screenplay elements include sluglines, action, character cues, dialogue, parentheticals, and selective transitions. Slice 2 adds Fountain import/export.
+
+### 33.5 Controlled revision and finalization
+
+Support revisions at line, dialogue, scene, character, sequence, structure, and whole-screenplay-review levels. Target only the selected scope, provide a preview/diff, and let the writer Accept, Reject, or Try Again. Apply only accepted changes. Significant accepted changes create a version checkpoint. Broad changes must identify affected material and request approval where they would alter approved writing.
+
+Final review reports incomplete scenes, continuity issues, character consistency, unresolved plotlines, formatting problems, repetition, and story progression. It must not silently rewrite the screenplay. A final draft is a named milestone; later edits create a new version.
+
+## 34. AI Video Studio creative-production workflow
+
+The detailed product workflow is maintained in `docs/AI_VIDEO_STUDIO_WORKFLOW.md`; `BUILD_NOW.md` controls its implementation order.
+
+### 34.1 Production formats
+
+Initial formats include cinematic short, documentary, music video, advertisement, social media video, explainer, promotional video, and custom format. The format guides the workflow but does not restrict the user.
+
+### 34.2 Six production stages
+
+1. **Concept development:** objective, audience, content type, tone, duration, aspect ratio, destination, and constraints. Output: creative brief.
+2. **Story/script development:** adapt to the format. Narrative work may use a screenplay; documentary may use research, interviews and narration; advertising may use a hook, key messages and call to action; music videos may use track sections and visual motifs. Output: script, outline, narration, or segment breakdown.
+3. **Visual development:** character identity, environments, costumes, props, lighting, palette, and visual style. Output: reusable text/reference records and instructions, not generated media.
+4. **Scene and shot planning:** shot purpose, subject/action, framing, camera movement, environment, lighting, duration, aspect ratio, and continuity. Output: editable shot plan.
+5. **Prompt development:** separate prompts for character/environment references, still images, and video shots. Prompts are persistent editable records with complete copyable text, type, title, and aspect ratio where applicable.
+6. **Production preparation:** checklists, breakdowns, continuity notes, voiceover, sound/music direction, and editing guidance. Full production packs and ZIP export are Slice 3.
+
+### 34.3 Format-aware workflows
+
+Do not force all video projects into fictional screenplay conventions. Narrative work uses story scenes and characters; documentaries use research/interviews/narration; music videos use track sections and visual motifs; ads/promotional work use audience, message and call-to-action planning; explainers use learning objectives, sections and demonstrations.
+
+### 34.4 Shared infrastructure, distinct artifacts
+
+Both studios share Dramora conversations, project ownership, document/version infrastructure, and prompt-copy behavior. Film Studio's primary artifact is the screenplay and story package. AI Video Studio's primary artifacts are the creative brief, script/segments, visual references, scenes, shots, prompts, and production preparation. Link shared concepts rather than creating conflicting duplicate records.
+
+### 34.5 Revision and continuity
+
+Users may revise a brief, script, scene, shot, reference, or prompt. Target the selected artifact, preserve the previous state until acceptance, and checkpoint significant accepted changes. Changes to continuity-defining facts must identify affected artifacts and require approval before broad updates.
