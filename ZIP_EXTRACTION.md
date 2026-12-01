@@ -4,8 +4,8 @@ This repository includes a safe, manually triggered ZIP extraction workflow for 
 
 ## Upload a prototype
 
-1. Add the ZIP archive to the repository at `uploads/latest.zip` (or another path).
-2. Commit and push the ZIP to the default branch.
+1. Commit the ZIP archive to the repository. The currently uploaded prototype is `src/features/dramora-nov-30-2026-11-09-21-pm.zip`.
+2. Open Actions → **Extract prototype ZIP** → **Run workflow**. Set `zip_path` to the exact committed ZIP path (for the current archive, `src/features/dramora-nov-30-2026-11-09-21-pm.zip`).
 3. Open the repository's **Actions** tab.
 4. Select **Extract prototype ZIP**.
 5. Select **Run workflow**, keep or change the ZIP path, and run it.
