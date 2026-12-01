@@ -669,6 +669,21 @@ export default function App() {
                   deliveryChoice: simulated.deliveryChoice,
                   artifactLinks: simulated.artifactLinks,
                   failureReport: simulated.failureReport,
+                  promptCard: simulated.patch?.addReferenceCard
+                    ? {
+                        cardId: simulated.patch.addReferenceCard.id,
+                        title: simulated.patch.addReferenceCard.title,
+                        mediaKind: simulated.patch.addReferenceCard.mediaKind,
+                        aspectRatio: simulated.patch.addReferenceCard.aspectRatio,
+                        preview: simulated.patch.addReferenceCard.previewSummary,
+                        promptText: [
+                          simulated.patch.addReferenceCard.generalPrompt,
+                          simulated.patch.addReferenceCard.negativePrompt
+                            ? `Negative prompt: ${simulated.patch.addReferenceCard.negativePrompt}`
+                            : '',
+                        ].filter(Boolean).join('\n\n'),
+                      }
+                    : undefined,
                 }
               : m
           ),
