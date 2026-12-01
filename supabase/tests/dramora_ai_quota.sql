@@ -1,5 +1,6 @@
--- Run against a non-production database or with a disposable UUID.
--- The test only touches its generated quota bucket rows and removes them afterward.
+-- This test is wrapped in a transaction and rolled back, including its
+-- temporary global counter increments. It is safe to run on a live project.
+begin;
 do $$
 declare
   v_test_user uuid := gen_random_uuid();
@@ -18,9 +19,7 @@ begin
     raise exception 'Quota test failed: sixth request in one minute should be rejected';
   end if;
 
-  delete from private.dramora_ai_usage_windows
-  where bucket_key in ('user:' || v_test_user::text, 'global');
-
   raise notice 'Dramora quota test passed: 5 requests allowed, 6th rejected.';
 end;
 $$;
+rollback;
