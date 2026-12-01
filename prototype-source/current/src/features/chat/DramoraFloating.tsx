@@ -32,7 +32,6 @@ import type {
   AutonomyMode,
   ChatMessage,
   Conversation,
-  DeliveryMode,
   StudioType,
   WorkspaceSurface,
 } from '../../types';
@@ -75,13 +74,6 @@ const BUBBLE_H = 44;
 const PANEL_W = 440;
 const PANEL_H = 628;
 
-const DELIVERY_MODES: DeliveryMode[] = [
-  'Complete text response',
-  'One document',
-  'Multiple organised documents',
-  'Progressive delivery',
-];
-
 function toThreadMessageLike(msg: ChatMessage): ThreadMessageLike {
   return {
     id: msg.id,
@@ -113,9 +105,6 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
 }) => {
   const [composerText, setComposerText] = useState('');
   const [copiedPromptIds, setCopiedPromptIds] = useState<Record<string, boolean>>({});
-  const [deliveryChoice, setDeliveryChoice] = useState<DeliveryMode>(
-    'Complete text response'
-  );
   const [isListening, setIsListening] = useState(false);
   const [dockedRight, setDockedRight] = useState(false);
   const [autonomyNotice, setAutonomyNotice] = useState(false);
@@ -142,7 +131,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
         .map((p) => p.text)
         .join('\n')
         .trim();
-      if (text) runtime.sendMessage(text, deliveryChoice);
+      if (text) runtime.sendMessage(text);
     },
     onCancel: async () => {
       runtime.stop();
@@ -341,7 +330,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
     e?.preventDefault();
     const trimmed = composerText.trim();
     if (!trimmed || runtime.isRunning || quotaReached) return;
-    runtime.sendMessage(trimmed, deliveryChoice);
+    runtime.sendMessage(trimmed);
     setComposerText('');
     setIsListening(false);
   };
@@ -575,7 +564,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
                     key={chip}
                     type="button"
                     disabled={quotaReached}
-                    onClick={() => runtime.sendMessage(chip, deliveryChoice)}
+                    onClick={() => runtime.sendMessage(chip)}
                     className="flex min-h-11 w-full items-center justify-between py-2.5 px-2 text-left text-sm text-[#C4C7C5] hover:text-[#A8C7FA] disabled:opacity-40 transition-colors"
                   >
                     <span>{chip}</span>
@@ -1078,7 +1067,7 @@ export const DramoraFloating: React.FC<DramoraFloatingProps> = ({
             </div>
           </div>
 
-          {!runtime.isRunning && (
+          {runtime.messages.length === 0 && !runtime.isRunning && (
             <div className="flex flex-wrap gap-1 px-1">
               {quickChips.slice(0, 3).map((chip) => (
                 <button
