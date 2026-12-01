@@ -166,6 +166,20 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
     window.setTimeout(() => setCopiedId(null), 1500);
   };
 
+  const handleCopyAllPrompts = async () => {
+    const content = visibleCards.map((card) =>
+      `## ${card.title} [${card.mediaKind} · ${card.aspectRatio}]\n\n${card.generalPrompt}${card.negativePrompt ? `\n\nNegative prompt: ${card.negativePrompt}` : ''}`
+    ).join('\n\n---\n\n');
+    if (!content) return;
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedId('all');
+      window.setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      setCopiedId(null);
+    }
+  };
+
   const handleSaveNewCard = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newPrompt.trim()) return;
@@ -433,6 +447,17 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {subTab === 'cards' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCopyAllPrompts}
+              disabled={visibleCards.length === 0}
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span>{copiedId === 'all' ? 'Copied all' : 'Copy all'}</span>
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
