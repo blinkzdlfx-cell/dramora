@@ -83,7 +83,7 @@ Latest branch CI run: `46736397580` — **success**.
 
 - Function: `dramora-chat`
 - Deployment state: `ACTIVE`
-- Version: 4
+- Version: 5
 - JWT verification: enabled.
 - It independently validates the caller's Supabase JWT, verifies conversation/project/message ownership, loads at most 16 recent messages within a 32,000-character total context budget, calls the Cloudflare Workers AI Chat Completions endpoint, streams SSE, and persists the completed assistant response through the trusted server-side client.
 - It uses only `@cf/google/gemma-4-26b-a4b-it` for text generation. There is no Gemini, Groq, OpenRouter, paid, or automatic provider fallback.
@@ -125,7 +125,7 @@ The pre-credential protection pass has now been applied to the branch and live S
 - **Durable quota protection:** a private, non-Data-API schema stores atomic request counters. Limits are 5 requests per user per minute, 20 per user per UTC day, and 100 requests globally per UTC day. The limiter serializes quota decisions, rejects over-limit calls before contacting Cloudflare, and prunes expired counters.
 - **Quota database security:** RLS is enabled on the private usage table; direct table privileges are revoked. The SECURITY DEFINER quota function has an empty search path and is executable only by `service_role`. Live privilege checks confirmed that `anon` and `authenticated` cannot execute it or access the private schema.
 - **Ownership and replay checks:** the Edge Function independently validates the JWT and verifies ownership of the conversation, project, and source user message. It rejects non-user source messages, malformed IDs, empty/oversized message content, and duplicate assistant replies. The existing unique index remains the final duplicate-reply guard.
-- **Failure behavior:** quota storage errors fail closed; provider timeouts return a controlled error; provider capacity/quota failures do not trigger a paid or alternate-provider fallback. Database/provider internals are not returned to the browser.
+- **Failure behavior:** quota storage errors fail closed; provider timeouts return a controlled error; provider stream error events are treated as failed responses rather than completed partial replies; provider capacity/quota failures do not trigger a paid or alternate-provider fallback. Database/provider internals are not returned to the browser.
 
 ### Live verification results
 
